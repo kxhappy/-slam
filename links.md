@@ -1,6 +1,6 @@
-# 论文链接与学习站
+# 学习站和项目页
 
-只收录核对过的 arXiv、DOI、作者项目页，以及能顺着读代码或论文的教程。没有单独教程的系统不填学习站。代码仓库不算教程，除非 README 本身就是安装和运行说明，且没有别的项目页。
+论文按目录分类，不在这里按 surveys 堆在一起。3D 高斯见 [3dgs/papers.md](3dgs/papers.md)，NeRF 见 [nerf/papers.md](nerf/papers.md)。下面只保留核对过的项目页，以及能顺着读代码或论文的教程。没有单独教程的系统不填学习站。
 
 ## 学习站
 
@@ -19,7 +19,7 @@
 | 论文 | 链接 | 项目或教程 |
 |---|---|---|
 | 3D Gaussian Splatting | https://arxiv.org/abs/2308.04079 | https://repo-sam.inria.fr/fungraph/3d-gaussian-splatting/ |
-| FAST-LIO | https://arxiv.org/abs/2010.08196 | [笔记](papers/01-fast-lio.md) |
+| FAST-LIO | https://arxiv.org/abs/2010.08196 | [笔记](lidar-inertial/fast-lio.md) |
 | ikd-Tree | https://arxiv.org/abs/2102.10808 | [中文注释](https://github.com/KennyWGH/ikd-Tree-detailed) |
 | FAST-LIO2 | https://arxiv.org/abs/2107.06829 | [阅读笔记](https://guoyongyu.github.io/papernote/FAST-LIO2/) |
 | Point-LIO | https://doi.org/10.1002/aisy.202200459 | |
@@ -27,9 +27,9 @@
 | Wildcat | https://arxiv.org/abs/2205.12595 | |
 | GLIM | https://arxiv.org/abs/2407.10344 | https://koide3.github.io/glim/ |
 | R-VoxelMap | https://arxiv.org/abs/2601.12377 | |
-| FAST-LIVO | https://arxiv.org/abs/2203.00893 | [笔记](papers/04-fast-livo.md) |
+| FAST-LIVO | https://arxiv.org/abs/2203.00893 | [笔记](multi-sensor/fast-livo.md) |
 | FAST-LIVO2 | https://arxiv.org/abs/2408.14035 | https://learnslam.info/ |
-| FAST-LIVO2 边缘版 | https://arxiv.org/abs/2501.13876 | [笔记](papers/06-fast-livo2-constrained.md) |
+| FAST-LIVO2 边缘版 | https://arxiv.org/abs/2501.13876 | [笔记](multi-sensor/fast-livo2-constrained.md) |
 | OKVIS2-X | https://arxiv.org/abs/2510.04612 | |
 
 ## 3D 高斯 SLAM
