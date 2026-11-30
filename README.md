@@ -28,6 +28,10 @@
 
 BibTeX：[references.bib](references.bib)。
 
+## 2026 年 SLAM 调研
+
+更宽的系统对比在 [2026-slam-survey.md](2026-slam-survey.md)，覆盖激光惯性、多传感器、视觉基础模型、高斯溅射、神经隐式和事件相机。对应的 arXiv 编号目录在 [papers/catalog.md](papers/catalog.md)。本地 PDF 仍在 `slam-papers/workroom1/papers/`，不上传。
+
 ## 不在这两条线里
 
 Point-LIO、R2LIVE、R3LIVE、VoxelMap、FAST-Calib 是同一实验室的相邻工作。FAST-LIVO2 的雷达地图用了 VoxelMap 的自适应体素，但那篇论文本身不是 FAST-LIO 或 FAST-LIVO。
