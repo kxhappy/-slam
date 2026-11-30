@@ -30,7 +30,7 @@ BibTeX：[references.bib](references.bib)。
 
 ## 2026 年 SLAM 调研
 
-按任务分类的索引在 [taxonomy.md](taxonomy.md)。横向对比在 [2026-slam-survey.md](2026-slam-survey.md)。四条单独展开的研究线：
+论文链接和学习站在 [links.md](links.md)。按任务分类的索引在 [taxonomy.md](taxonomy.md)。横向对比在 [2026-slam-survey.md](2026-slam-survey.md)。四条单独展开的研究线：
 
 - [3D 高斯 SLAM](surveys/3dgs-slam.md)
 - [NeRF 与神经隐式 SLAM](surveys/nerf-slam.md)

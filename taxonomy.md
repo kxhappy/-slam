@@ -1,6 +1,6 @@
 # 分类索引
 
-检索截止 2026-11。本地 `slam-papers/workroom1/papers` 里的 PDF 不上传，下表用 arXiv 或 DOI 对应同一篇。
+检索截止 2026-11。本地 `slam-papers/workroom1/papers` 里的 PDF 不上传，下表用 arXiv 或 DOI 对应同一篇。全部论文链接和学习站见 [links.md](links.md)。
 
 四条需要单独展开的研究线：
 

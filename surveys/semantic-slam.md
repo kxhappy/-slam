@@ -1,6 +1,6 @@
 # 语义 SLAM
 
-检索截止 2026-11。语义 SLAM 在几何地图上再回答「这是什么」。几何负责位姿和表面，语义负责类别、实例或开放词汇特征。两者分开优化时，分割错了不会立刻毁掉跟踪；绑在一起时，语义能帮助数据关联，错误标签也会拉偏几何。
+检索截止 2026-11。论文链接和综述项目页见 [链接表](../links.md) 的「语义 SLAM」一节。语义 SLAM 在几何地图上再回答「这是什么」。几何负责位姿和表面，语义负责类别、实例或开放词汇特征。两者分开优化时，分割错了不会立刻毁掉跟踪；绑在一起时，语义能帮助数据关联，错误标签也会拉偏几何。
 
 2026 年的综述是 *Semantic Visual SLAM: A Survey on State of the Art, Challenges, and Future Directions*，Robotics and Autonomous Systems 2026，arXiv:2510.00783，作者标明 CC BY 4.0。项目页 https://thanhnguyencanh.github.io/Semantic-Slam-survey/ ，系统表 https://github.com/thanhnguyencanh/Semantic-Slam-survey 。本文按那张表的三代来写，不把表里每一个系统再抄一遍。
 
