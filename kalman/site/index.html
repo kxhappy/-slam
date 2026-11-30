@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>卡尔曼滤波原理</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMath()"></script>
+<style>
+  :root {
+    --paper: #f3efe6;
+    --ink: #1c1915;
+    --muted: #5c564c;
+    --line: #ddd4c6;
+    --predict: #9a4516;
+    --measure: #0f5f66;
+    --post: #215c32;
+    --card: #fffdf8;
+    --warn: #7a2e16;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: "Iowan Old Style", "Palatino Linotype", Palatino, "Songti SC", "Noto Serif SC", serif;
+    line-height: 1.65;
+    font-size: 18px;
+  }
+  header.top {
+    padding: 48px 24px 20px;
+    max-width: 920px;
+    margin: 0 auto;
+  }
+  header.top p.kicker {
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    font-family: "Avenir Next", "Segoe UI", sans-serif;
+    font-size: 12px;
+    color: var(--measure);
+    margin: 0 0 8px;
+  }
+  h1 { font-weight: 560; font-size: 40px; line-height: 1.15; margin: 0 0 12px; }
+  .lede { font-size: 20px; color: var(--muted); margin: 0; max-width: 40em; }
+  nav {
+    position: sticky; top: 0; z-index: 2;
+    background: rgba(243,239,230,0.92);
+    backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--line);
+  }
+  nav ol {
+    max-width: 920px; margin: 0 auto; padding: 10px 24px;
+    display: flex; flex-wrap: wrap; gap: 8px 16px;
+    list-style: none; font-family: "Avenir Next", "Segoe UI", sans-serif; font-size: 14px;
+  }
+  nav a { color: var(--ink); text-decoration: none; border-bottom: 1px solid transparent; }
+  nav a:hover { border-bottom-color: var(--measure); }
+  main { max-width: 920px; margin: 0 auto; padding: 12px 24px 80px; }
+  section { padding: 28px 0 8px; border-top: 1px solid var(--line); }
+  h2 { font-size: 28px; margin: 0 0 8px; }
+  h3 { font-size: 20px; margin: 22px 0 6px; }
+  p { margin: 10px 0; }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 16px 16px 12px;
+    margin: 16px 0;
+  }
+  canvas { width: 100%; height: 240px; display: block; }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 22px; }
+  label {
+    display: flex; flex-direction: column; gap: 4px;
+    font-family: "Avenir Next", "Segoe UI", sans-serif; font-size: 13px; color: var(--muted);
+  }
+  input[type="range"] { width: 100%; accent-color: var(--measure); }
+  .readout {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px;
+  }
+  .readout div {
+    background: var(--paper); border-radius: 8px; padding: 8px 10px;
+    font-family: "Avenir Next", "Segoe UI", sans-serif; font-size: 14px;
+  }
+  .readout b { display: block; font-weight: 600; color: var(--ink); }
+  .swatch { display: inline-block; width: 1.1em; height: 0.35em; margin-right: 6px; vertical-align: middle; }
+  .swatch.predict { background: var(--predict); }
+  .swatch.measure { background: var(--measure); }
+  .swatch.post { background: var(--post); }
+  button, .btn {
+    font-family: "Avenir Next", "Segoe UI", sans-serif;
+    background: var(--ink); color: var(--paper); border: 0; border-radius: 999px;
+    padding: 8px 14px; font-size: 14px; cursor: pointer;
+  }
+  button.ghost { background: transparent; color: var(--ink); border: 1px solid var(--line); }
+  .actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
+  table { width: 100%; border-collapse: collapse; font-family: "Avenir Next", "Segoe UI", sans-serif; font-size: 14px; }
+  th, td { text-align: right; padding: 6px 8px; border-bottom: 1px solid var(--line); }
+  th:first-child, td:first-child { text-align: left; }
+  .warn {
+    border-left: 3px solid var(--warn);
+    padding: 4px 0 4px 14px;
+    color: var(--ink);
+  }
+  .formula { overflow-x: auto; padding: 4px 0; }
+  ol.steps { padding-left: 1.2em; }
+  ol.steps li { margin: 8px 0; }
+  footer { color: var(--muted); font-size: 15px; padding-top: 24px; }
+  a { color: var(--measure); }
+  @media (max-width: 700px) {
+    h1 { font-size: 32px; }
+    .row, .readout { grid-template-columns: 1fr; }
+    body { font-size: 17px; }
+  }
+</style>
+</head>
+<body>
+<header class="top">
+  <p class="kicker">Kalman filter</p>
+  <h1>卡尔曼滤波在算什么</h1>
+  <p class="lede">预测给出一个带方差的猜测，测量给出另一个。滤波做的唯一一件事，是按两者的不确定度加权，得到方差更小的后验。后面的扩展、迭代和误差状态，都是在旋转和非线性函数上保住这件事。</p>
+</header>
+<nav>
+  <ol>
+    <li><a href="#merge">合成</a></li>
+    <li><a href="#cycle">预测与更新</a></li>
+    <li><a href="#info">信息形式</a></li>
+    <li><a href="#linearize">线性化</a></li>
+    <li><a href="#iterate">迭代</a></li>
+    <li><a href="#error">误差状态</a></li>
+    <li><a href="#nav">导航</a></li>
+  </ol>
+</nav>
+<main>
+<section id="merge">
+  <h2>1. 两个高斯怎么合成</h2>
+  <p>标量情形最干净。预测说状态在 \(x^-\)，方差 \(P\)。测量直接观察这个状态，读数 \(z\)，方差 \(R\)。两者独立。后验仍是高斯，它的精度（方差的倒数）是两者精度之和：</p>
+  <div class="formula">\[
+    \frac{1}{P^{+}} = \frac{1}{P} + \frac{1}{R}, \qquad
+    x^{+} = P^{+} \left( \frac{x^-}{P} + \frac{z}{R} \right)
+  \]</div>
+  <p>整理成「从预测出发，沿新息走一步」就是卡尔曼增益。新息是 \(z - x^-\)。增益是预测方差在总方差里占的比例：</p>
+  <div class="formula">\[
+    K = \frac{P}{P+R}, \qquad x^{+} = x^- + K(z-x^-), \qquad P^{+} = (1-K)P
+  \]</div>
+  <p>可以把它看成在最小化后验方差。令 \(x = x^- + K(z-x^-)\)，预测误差留下 \((1-K)\)，测量误差以 \(K\) 进入。后验方差 \((1-K)^2 P + K^2 R\) 对 \(K\) 求导，零点就是 \(K = P/(P+R)\)。\(R\) 越大，\(K\) 越小，测量几乎不推动状态。\(P\) 越大，\(K\) 越接近 1，状态被拉向测量。</p>
+  <div class="card">
+    <canvas id="mergeCanvas" width="880" height="320"></canvas>
+    <div class="row">
+      <label>预测均值 <span id="m1v"></span><input id="m1" type="range" min="-3" max="3" step="0.05" value="0"></label>
+      <label>预测方差 P <span id="v1v"></span><input id="v1" type="range" min="0.15" max="3" step="0.05" value="1"></label>
+      <label>测量 z <span id="m2v"></span><input id="m2" type="range" min="-3" max="3" step="0.05" value="1"></label>
+      <label>测量方差 R <span id="v2v"></span><input id="v2" type="range" min="0.15" max="3" step="0.05" value="1"></label>
+    </div>
+    <div class="readout" id="mergeOut"></div>
+  </div>
+  <p>默认数值就是手算例：\(x^-=0\)，\(P=1\)，\(z=1\)，\(R=1\)。增益 \(1/2\)，后验均值 \(0.5\)，方差 \(0.5\)。再来一次同样的测量，预测已经是 \(0.5\) 和 \(0.5\)，增益变成 \(1/3\)，后验均值 \(2/3\)，方差 \(1/3\)。两次独立测量的最优融合就是这个数。</p>
+</section>
+
+<section id="cycle">
+  <h2>2. 预测把不确定度带到下一时刻</h2>
+  <p>上一步的后验是下一步的起点。状态会动，模型写成 \(x_k = x_{k-1} + u_k + w_k\)，\(w_k\) 的方差是过程噪声 \(Q\)。预测做两件事：均值走已知输入 \(u\)，方差加上这段时间里模型没写进去的运动。</p>
+  <div class="formula">\[
+    x^- = x + u, \qquad P^- = P + Q
+  \]</div>
+  <p>然后用第 1 节的公式吃进新测量。\(Q=0\) 时方差只减不增，滤波器越来越不相信新测量，真值一动就跟不上。\(Q\) 是「允许状态在一步之内变多少」。</p>
+  <p>下面这条轨迹的真值每步前进 \(0.35\)。滤波器不知道这个速度，预测时均值保持不动，只把方差加上 \(Q\)，再被带噪声的位置测量拉回去。阴影是估计的 \(\pm 2\sqrt{P}\)。</p>
+  <div class="card">
+    <canvas id="trackCanvas" width="880" height="300"></canvas>
+    <div class="row">
+      <label>过程噪声 Q <span id="qv"></span><input id="q" type="range" min="0.01" max="1.2" step="0.01" value="0.08"></label>
+      <label>测量噪声 R <span id="rv"></span><input id="r" type="range" min="0.05" max="2" step="0.01" value="0.35"></label>
+    </div>
+    <div class="actions">
+      <button id="stepBtn" type="button">走一步</button>
+      <button id="playBtn" type="button" class="ghost">连续</button>
+      <button id="resetBtn" type="button" class="ghost">重置</button>
+    </div>
+    <p id="trackNote" style="font-family:'Avenir Next','Segoe UI',sans-serif;font-size:14px;color:var(--muted)"></p>
+  </div>
+  <h3>测量不是状态本身</h3>
+  <p>一般地，\(z = Hx + v\)。\(H\) 挑出状态的一个线性组合，例如只看见位置、看不见速度。新息的方差变成 \(S = HPH^\top + R\)，增益是</p>
+  <div class="formula">\[
+    K = PH^\top S^{-1}, \qquad x^{+} = x^- + K(z - Hx^-), \qquad P^{+} = (I-KH)P^-
+  \]</div>
+  <p>程序里更稳的是 Joseph 形式 \(P^{+} = (I-KH)P^-(I-KH)^\top + KRK^\top\)。\(K\) 有舍入误差时，它仍是半正定的。\((I-KH)P\) 一次减法就可能造出负方差。更新后再令 \(P \leftarrow (P+P^\top)/2\)，只是修掉浮点不对称。</p>
+</section>
+
+<section id="info">
+  <h2>3. 信息形式是同一件事的加法</h2>
+  <p>令 \(\Lambda = P^{-1}\)，\(\eta = \Lambda x\)。精度高的方向 \(\Lambda\) 的特征值大。线性测量的更新是加上一项，没有到来的传感器加零矩阵：</p>
+  <div class="formula">\[
+    \Lambda \leftarrow \Lambda + H^\top R^{-1} H, \qquad \eta \leftarrow \eta + H^\top R^{-1} z, \qquad x = \Lambda^{-1}\eta
+  \]</div>
+  <p>第 1 节的两次测量可以这样算。先验 \(\Lambda=1\)，\(\eta=0\)。两次 \(z=1\)、\(R=1\) 之后 \(\Lambda=3\)，\(\eta=2\)，均值 \(2/3\)。和反复用增益公式的结果相同。求逆的矩阵和状态一样大。点残差有上千维时，这比组装 \(S\) 再对测量维数求逆便宜。FAST-LIO 的增益用的是同一条矩阵求逆引理。</p>
+  <div class="warn">
+    <p>误差状态里还有另一套账。先验误差是 0，信息矩阵仍是 \(P^{-1}\)，残差 \(r = z - h(\hat x)\) 只贡献 \(\xi = H^\top R^{-1} r\)。修正量是 \(\delta x = (P^{-1}+H^\top R^{-1}H)^{-1}\xi\)。这里的 \(\xi\) 是对误差的信息。全状态公式里的 \(z\) 已经用过预测均值，不能再把残差加进同一个 \(\eta\)。</p>
+    <p>数字：\(x^-=0\)，\(P=1\)，\(z=1\)，\(R=1\)。正确结果是 \(0.5\)。若 \(\eta\) 里先放入 \(z\)，再放入残差 \(z-x^-=1\)，得到 \(\eta=2\)、\(\Lambda=2\)、均值 \(1\)。预测被挤掉，测量被算了两次。</p>
+  </div>
+</section>
+
+<section id="linearize">
+  <h2>4. 非线性时，只把协方差交给切线</h2>
+  <p>预测函数 \(f\) 和测量函数 \(h\) 不是矩阵时，均值仍走完整的非线性函数，协方差走一阶泰勒展开。展开点用当前要线性化的那个估计：预测雅可比在 \(\hat x_{k-1}\)，测量雅可比在预测均值 \(\hat x^-\)。</p>
+  <div class="formula">\[
+    F = \frac{\partial f}{\partial x}, \quad
+    P^- = FPF^\top + Q, \quad
+    y = z - h(\hat x^-), \quad
+    H = \frac{\partial h}{\partial x}\Big|_{\hat x^-}
+  \]</div>
+  <p>切线只在展开点附近像原函数。下图里 \(h(x)=x^3\)，真值在 \(0.5\)，测量 \(z=0.125\)。在远离真值的 \(x=1.6\) 处，切线斜率 \(3x^2=7.68\)，比真值附近的斜率 \(0.75\) 陡十倍。扩展卡尔曼滤波按这根陡切线理解残差，会觉得「状态只要挪一点点，测量就能对上」，于是步子偏小，而且对这次更新过于自信。</p>
+  <div class="card">
+    <canvas id="ekfCanvas" width="880" height="300"></canvas>
+    <p style="font-family:'Avenir Next','Segoe UI',sans-serif;font-size:14px;color:var(--muted);margin:8px 0 0">曲线是 \(h(x)=x^3\)。橙色圆点是线性化点，斜线是该点的切线。水平线是测量 \(z=0.125\)，绿点是它对应的状态 \(0.5\)。</p>
+  </div>
+  <h3>无迹变换换一种近似</h3>
+  <p>无迹变换不写雅可比。它用 \(2n+1\) 个确定性的 sigma 点概括当前高斯，让每个点通过真正的 \(f\) 或 \(h\)，再从落点收回均值和协方差。线性系统上它和卡尔曼滤波一致。雅可比难导、状态维数又不高时用它。激光一帧有上千个残差、还要反复重算时，每次传播 \(2n+1\) 份点云不划算，迭代线性化更常见。</p>
+</section>
+
+<section id="iterate">
+  <h2>5. 迭代时，先验钉在预测上</h2>
+  <p>一次切线不够，就换一个点再切一次。迭代移动的是状态。协方差用最后一次切线算一遍。每一轮都做 \(P \leftarrow (I-KH)P\)，同一次测量会被当成新测量用掉，方差塌掉，滤波器在错误的位置上变得非常确定。</p>
+  <p>代价的中心始终是预测。记 \(\delta\) 为相对预测的误差，先验是 \(\delta=0\)、协方差 \(P^-\)。第 \(j\) 轮在 \(\delta_j\) 处计算残差和雅可比，高斯–牛顿的正规方程是</p>
+  <div class="formula">\[
+    \big((P^-)^{-1} + H_j^\top R^{-1} H_j\big)\, \delta_{j+1}
+    = H_j^\top R^{-1} (r_j + H_j \delta_j)
+  \]</div>
+  <p>\(r_j + H_j\delta_j\) 把「这一轮的切点已经离开预测」算回先验。丢掉 \(H_j\delta_j\)，先验中心就从预测点挪到了当前点。</p>
+  <div class="card">
+    <canvas id="iterCanvas" width="880" height="280"></canvas>
+    <div class="actions">
+      <button id="iterBtn" type="button">两种都再迭代一次</button>
+      <button id="iterReset" type="button" class="ghost">重置</button>
+    </div>
+    <table>
+      <thead><tr><th>轮</th><th>先验钉在预测</th><th>每轮把 P 乘小</th><th>被乘小之后的 P</th></tr></thead>
+      <tbody id="iterBody"></tbody>
+    </table>
+    <p style="font-family:'Avenir Next','Segoe UI',sans-serif;font-size:14px;color:var(--muted)">预测在 \(1.6\)，方差 \(1\)。测量 \(z=0.125\)，\(R=0.05\)，纯测量对应的状态是 \(0.5\)。先验会把解从 \(0.5\) 稍稍拉向 \(1.6\)。</p>
+  </div>
+</section>
+
+<section id="error">
+  <h2>6. 旋转的误差在切空间里</h2>
+  <p>四元数有四个数，但姿态只有三个自由度，还要满足范数为 1。把四个分量放进协方差，更新会把范数推离 1，并留下一个没有测量的冗余方向。欧拉角在 \(\pm\pi\) 附近跳变。</p>
+  <p>误差状态的分法：名义姿态用旋转矩阵或单位四元数积分，不加噪声；滤波器里的姿态误差是三维旋转向量，协方差是 \(3\times 3\)。更新求出这个小旋转，再用指数映射乘回名义姿态，然后把误差清成 0。乘回去之后，误差的定义变了，协方差要乘上重置雅可比，否则下一步的 \(P\) 还写在旧切空间里。</p>
+  <div class="card">
+    <svg viewBox="0 0 880 240" width="100%" role="img" aria-label="圆上的姿态和切线上的误差">
+      <circle cx="250" cy="120" r="78" fill="none" stroke="#1c1915" stroke-width="1.4"/>
+      <circle cx="250" cy="42" r="5" fill="#9a4516"/>
+      <line x1="180" y1="42" x2="360" y2="42" stroke="#9a4516" stroke-width="1.4"/>
+      <path d="M300 42 h28" stroke="#9a4516" stroke-width="1.4" marker-end="url(#arr)"/>
+      <text x="250" y="28" text-anchor="middle" font-size="14" fill="#5c564c" font-family="sans-serif">名义姿态</text>
+      <text x="368" y="36" font-size="14" fill="#9a4516" font-family="sans-serif">切向误差 δθ</text>
+      <text x="250" y="220" text-anchor="middle" font-size="14" fill="#5c564c" font-family="sans-serif">姿态活在圆上，误差活在切线上</text>
+      <text x="620" y="78" font-size="16" fill="#1c1915" font-family="serif">注入：R ← R Exp(δθ)</text>
+      <text x="620" y="112" font-size="16" fill="#1c1915" font-family="serif">然后 δθ ← 0</text>
+      <text x="620" y="146" font-size="16" fill="#1c1915" font-family="serif">左乘和右乘只能选一种</text>
+      <defs>
+        <marker id="arr" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+          <path d="M0 0 L6 3 L0 6 z" fill="#9a4516"/>
+        </marker>
+      </defs>
+    </svg>
+  </div>
+  <p>位置和速度的 \(\boxplus\) 就是加法。旋转必须用指数映射。一个程序里预测、测量、注入用同一侧：全是右误差，或全是左误差。两侧混用时，陀螺零偏的符号会反。</p>
+  <p>不变扩展卡尔曼滤波把误差定义成李群上的 \(\hat\chi^{-1}\chi\) 或相反的一侧。对满足不变性的系统，误差自己的方程不依赖估计轨迹，线性化可以对照真实轨迹来判断会不会收敛。FAST-LIO 用的是流形上的迭代误差状态滤波：误差在切空间，迭代的先验钉在预测点。两者都避免把旋转当普通向量，误差定义不同。</p>
+</section>
+
+<section id="nav">
+  <h2>7. 接到激光惯性里程计</h2>
+  <p>IMU 的积分就是预测。名义姿态、速度、位置走机械编排；陀螺和加计的噪声、零偏随机游走进 \(Q\)。一帧激光持续几毫秒到几十毫秒，每个点用它自己的采样时刻，沿预测轨迹补偿到帧末，再算点到平面的距离。这个距离对位姿误差的导数就是 \(H\) 的一行。一个平面只约束法向那一维。走廊里横向和航向的行接近零，那些方向的方差不会被这次扫描压下去。</p>
+  <p>状态大约十几维（位姿、速度、两个零偏、重力），一帧点残差可以有上千维。\(S\) 是残差那么大的方阵。求逆引理把增益改成对状态维数求逆，代数上和原公式相同。FAST-LIO 在机载电脑上的结果是：超过 1200 个有效特征，全部迭代在 25 ms 内。</p>
+  <p>两路测量的噪声对状态条件独立时，先更新雷达、再更新图像，和拼成一个大 \(H\) 一次更新等价。FAST-LIVO2 用这个顺序，避免把不同维度的残差绑在同一次线性化里。不可用的传感器不加那一项。话题还在发布，只说明驱动活着，不说明这一帧的残差能用。</p>
+  <p>滤波把旧测量收进一个协方差，只留下当前状态，所以它是里程计。回环要改历史，那是后端优化的工作。一次迭代更新就是一步高斯–牛顿；滑窗优化把多个位姿留在变量里反复线性化。</p>
+  <div class="card">
+    <ol class="steps">
+      <li>只开预测。静止时位置方差应按 \(Q\) 缓慢变大，误差传播和解析的 \(F\) 一致。</li>
+      <li>加一个已知的位置测量。新息接近零均值，马氏距离 \(y^\top S^{-1} y\) 落在卡方门限内。</li>
+      <li>打开迭代。残差下降，协方差在迭代结束后算一次。</li>
+      <li>再加第二路传感器，用顺序更新对照一次联合更新。</li>
+    </ol>
+  </div>
+</section>
+
+<footer>
+  <p>公式和文献的文字版在 <a href="../linear.md">linear.md</a>、<a href="../nonlinear.md">nonlinear.md</a>、<a href="../error-state.md">error-state.md</a>、<a href="../navigation.md">navigation.md</a>。系统笔记：<a href="../../lidar-inertial/fast-lio.md">FAST-LIO</a>、<a href="../../multi-sensor/fast-livo2.md">FAST-LIVO2</a>。Solà 的误差状态笔记：<a href="https://arxiv.org/abs/1711.02508">arXiv:1711.02508</a>。</p>
+</footer>
+</main>
+<script>
+function renderMath() {
+  if (window.renderMathInElement) {
+    renderMathInElement(document.body, {
+      delimiters: [
+        {left: "\\[", right: "\\]", display: true},
+        {left: "\\(", right: "\\)", display: false}
+      ],
+      throwOnError: false
+    });
+  }
+}
+
+function gauss(x, m, v) {
+  return Math.exp(-0.5 * (x - m) * (x - m) / v) / Math.sqrt(2 * Math.PI * v);
+}
+
+function setupCanvas(c) {
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const w = c.clientWidth || 320;
+  const h = c.clientHeight || 240;
+  c.width = Math.round(w * dpr);
+  c.height = Math.round(h * dpr);
+  const g = c.getContext("2d");
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  return {g, w, h};
+}
+
+function drawMerge() {
+  const m1 = +document.getElementById("m1").value;
+  const v1 = +document.getElementById("v1").value;
+  const m2 = +document.getElementById("m2").value;
+  const v2 = +document.getElementById("v2").value;
+  document.getElementById("m1v").textContent = m1.toFixed(2);
+  document.getElementById("v1v").textContent = v1.toFixed(2);
+  document.getElementById("m2v").textContent = m2.toFixed(2);
+  document.getElementById("v2v").textContent = v2.toFixed(2);
+  const prec = 1 / v1 + 1 / v2;
+  const vp = 1 / prec;
+  const mp = vp * (m1 / v1 + m2 / v2);
+  const K = v1 / (v1 + v2);
+  const c = document.getElementById("mergeCanvas");
+  const {g, w, h} = setupCanvas(c);
+  g.clearRect(0, 0, w, h);
+  const xmin = -4.2, xmax = 4.2;
+  let ymax = 0;
+  for (let x = xmin; x <= xmax; x += 0.05) {
+    ymax = Math.max(ymax, gauss(x, m1, v1), gauss(x, m2, v2), gauss(x, mp, vp));
+  }
+  ymax *= 1.18;
+  const X = x => (x - xmin) / (xmax - xmin) * (w - 36) + 18;
+  const Y = y => h - 28 - (y / ymax) * (h - 48);
+  g.strokeStyle = "#ddd4c6";
+  g.beginPath(); g.moveTo(18, Y(0)); g.lineTo(w - 18, Y(0)); g.stroke();
+  function curve(m, v, color, dash) {
+    g.beginPath();
+    g.setLineDash(dash);
+    g.strokeStyle = color;
+    g.lineWidth = 2;
+    for (let x = xmin; x <= xmax; x += 0.02) {
+      const px = X(x), py = Y(gauss(x, m, v));
+      if (x === xmin) g.moveTo(px, py); else g.lineTo(px, py);
+    }
+    g.stroke();
+    g.setLineDash([]);
+  }
+  curve(m1, v1, "#9a4516", [6, 4]);
+  curve(m2, v2, "#0f5f66", [2, 3]);
+  curve(mp, vp, "#215c32", []);
+  g.fillStyle = "#5c564c";
+  g.font = "13px sans-serif";
+  g.fillText("预测", 22, 18);
+  g.fillText("测量", 70, 18);
+  g.fillText("后验", 118, 18);
+  g.strokeStyle = "#9a4516"; g.beginPath(); g.moveTo(54, 14); g.lineTo(66, 14); g.stroke();
+  g.strokeStyle = "#0f5f66"; g.beginPath(); g.moveTo(102, 14); g.lineTo(114, 14); g.stroke();
+  g.strokeStyle = "#215c32"; g.beginPath(); g.moveTo(150, 14); g.lineTo(162, 14); g.stroke();
+  document.getElementById("mergeOut").innerHTML =
+    `<div><span class="swatch predict"></span>预测<b>${m1.toFixed(2)} ± ${Math.sqrt(v1).toFixed(2)}</b></div>` +
+    `<div><span class="swatch measure"></span>测量<b>${m2.toFixed(2)} ± ${Math.sqrt(v2).toFixed(2)}</b></div>` +
+    `<div><span class="swatch post"></span>后验  K=${K.toFixed(2)}<b>${mp.toFixed(2)} ，方差 ${vp.toFixed(2)}</b></div>`;
+}
+
+function randn() {
+  let u = 0, v = 0;
+  while (u === 0) u = Math.random();
+  while (v === 0) v = Math.random();
+  return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
+}
+const hist = [];
+let trueX = 0, est = 0, Pest = 1, playing = false;
+function resetTrack() {
+  hist.length = 0; trueX = 0; est = 0; Pest = 1; playing = false;
+  document.getElementById("playBtn").textContent = "连续";
+  drawTrack();
+}
+function oneStep() {
+  const Q = +document.getElementById("q").value;
+  const R = +document.getElementById("r").value;
+  trueX += 0.35;
+  est = est;
+  Pest = Pest + Q;
+  const z = trueX + randn() * Math.sqrt(R);
+  const K = Pest / (Pest + R);
+  const innov = z - est;
+  est = est + K * innov;
+  Pest = (1 - K) * Pest;
+  hist.push({trueX, z, est, Pest});
+  if (hist.length > 48) hist.shift();
+  drawTrack();
+}
+function drawTrack() {
+  document.getElementById("qv").textContent = (+document.getElementById("q").value).toFixed(2);
+  document.getElementById("rv").textContent = (+document.getElementById("r").value).toFixed(2);
+  const c = document.getElementById("trackCanvas");
+  const {g, w, h} = setupCanvas(c);
+  g.clearRect(0, 0, w, h);
+  const ys = hist.flatMap(p => [p.trueX, p.z, p.est, p.est + 2 * Math.sqrt(p.Pest), p.est - 2 * Math.sqrt(p.Pest)]);
+  let ymin = Math.min(0, ...ys), ymax = Math.max(1, ...ys);
+  const pad = (ymax - ymin) * 0.15 + 0.15;
+  ymin -= pad; ymax += pad;
+  const X = i => {
+    const span = Math.max(hist.length - 1, 1);
+    return 36 + (i / span) * (w - 56);
+  };
+  const Y = y => 16 + (ymax - y) / (ymax - ymin) * (h - 36);
+  g.strokeStyle = "#ddd4c6"; g.beginPath(); g.moveTo(28, 16); g.lineTo(28, h - 20); g.lineTo(w - 16, h - 20); g.stroke();
+  if (hist.length) {
+    g.fillStyle = "rgba(33,92,50,0.15)";
+    g.beginPath();
+    hist.forEach((p, i) => g.lineTo(X(i), Y(p.est + 2 * Math.sqrt(p.Pest))));
+    for (let i = hist.length - 1; i >= 0; i--) g.lineTo(X(i), Y(hist[i].est - 2 * Math.sqrt(hist[i].Pest)));
+    g.fill();
+    function line(sel, color, width) {
+      g.beginPath(); g.strokeStyle = color; g.lineWidth = width;
+      hist.forEach((p, i) => { const x = X(i), y = Y(sel(p)); i ? g.lineTo(x, y) : g.moveTo(x, y); });
+      g.stroke();
+    }
+    line(p => p.trueX, "#1c1915", 1.6);
+    g.fillStyle = "#0f5f66";
+    hist.forEach((p, i) => { g.fillRect(X(i) - 2, Y(p.z) - 2, 4, 4); });
+    line(p => p.est, "#215c32", 2);
+    hist.forEach((p, i) => {
+      g.strokeStyle = "#215c32";
+      g.beginPath();
+      g.moveTo(X(i), Y(p.est - 2 * Math.sqrt(p.Pest)));
+      g.lineTo(X(i), Y(p.est + 2 * Math.sqrt(p.Pest)));
+      g.stroke();
+      g.fillStyle = "#1c1915";
+      g.beginPath(); g.arc(X(i), Y(p.trueX), 3.2, 0, Math.PI * 2); g.fill();
+      g.fillStyle = "#215c32";
+      g.beginPath(); g.arc(X(i), Y(p.est), 3.2, 0, Math.PI * 2); g.fill();
+    });
+  }
+  const last = hist[hist.length - 1];
+  document.getElementById("trackNote").textContent = last
+    ? `第 ${hist.length} 步：真值 ${last.trueX.toFixed(2)}，测量 ${last.z.toFixed(2)}，估计 ${last.est.toFixed(2)}，方差 ${last.Pest.toFixed(3)}`
+    : "还没有步。预测不移动均值，只增加方差；更新把估计拉向方块表示的测量。";
+}
+
+function drawEkf() {
+  const c = document.getElementById("ekfCanvas");
+  const {g, w, h} = setupCanvas(c);
+  g.clearRect(0, 0, w, h);
+  const xmin = -0.2, xmax = 2.15, ymin = -0.4, ymax = 4.6;
+  const X = x => 40 + (x - xmin) / (xmax - xmin) * (w - 64);
+  const Y = y => 16 + (ymax - y) / (ymax - ymin) * (h - 40);
+  g.strokeStyle = "#ddd4c6";
+  g.beginPath(); g.moveTo(X(xmin), Y(0)); g.lineTo(X(xmax), Y(0)); g.moveTo(X(0), Y(ymin)); g.lineTo(X(0), Y(ymax)); g.stroke();
+  g.beginPath(); g.strokeStyle = "#1c1915"; g.lineWidth = 2;
+  for (let x = 0; x <= 1.65; x += 0.02) {
+    const px = X(x), py = Y(x * x * x);
+    x === 0 ? g.moveTo(px, py) : g.lineTo(px, py);
+  }
+  g.stroke();
+  const x0 = 1.6, h0 = x0 ** 3, Hp = 3 * x0 * x0;
+  g.strokeStyle = "#9a4516"; g.lineWidth = 1.5;
+  g.beginPath();
+  g.moveTo(X(0.7), Y(h0 + Hp * (0.7 - x0)));
+  g.lineTo(X(1.7), Y(h0 + Hp * (1.7 - x0)));
+  g.stroke();
+  g.strokeStyle = "#0f5f66"; g.setLineDash([4, 3]);
+  g.beginPath(); g.moveTo(X(xmin), Y(0.125)); g.lineTo(X(xmax), Y(0.125)); g.stroke();
+  g.setLineDash([]);
+  g.fillStyle = "#9a4516";
+  g.beginPath(); g.arc(X(x0), Y(h0), 4, 0, Math.PI * 2); g.fill();
+  g.fillStyle = "#215c32";
+  g.beginPath(); g.arc(X(0.5), Y(0.125), 4, 0, Math.PI * 2); g.fill();
+  g.fillStyle = "#5c564c"; g.font = "13px sans-serif";
+  g.fillText("线性化点 x=1.6", X(x0) - 110, Y(h0) - 10);
+  g.fillText("测量对应的 x=0.5", X(0.5) + 8, Y(0.125) - 8);
+  g.fillText("z = 0.125", X(0.05), Y(0.125) - 8);
+}
+
+const ITER = {pred: 1.6, P0: 1, z: 0.125, R: 0.05, good: [], bad: []};
+function iterReset() {
+  ITER.good = []; ITER.bad = [];
+  renderIter();
+}
+function iterOnce() {
+  const {pred, P0, z, R} = ITER;
+  let d = ITER.good.length ? ITER.good[ITER.good.length - 1].d : 0;
+  const xop = pred + d;
+  const H = 3 * xop * xop;
+  const r = z - xop ** 3;
+  const A = 1 / P0 + (H * H) / R;
+  d = ((H / R) * (r + H * d)) / A;
+  ITER.good.push({x: pred + d, d});
+  let x = ITER.bad.length ? ITER.bad[ITER.bad.length - 1].x : pred;
+  let P = ITER.bad.length ? ITER.bad[ITER.bad.length - 1].P : P0;
+  const Hb = 3 * x * x;
+  const rb = z - x ** 3;
+  const S = Hb * Hb * P + R;
+  const K = P * Hb / S;
+  x = x + K * rb;
+  P = (1 - K * Hb) * P;
+  ITER.bad.push({x, P});
+  renderIter();
+}
+function renderIter() {
+  const body = document.getElementById("iterBody");
+  const n = Math.max(ITER.good.length, ITER.bad.length);
+  let html = `<tr><td>起点</td><td>1.600</td><td>1.600</td><td>1</td></tr>`;
+  for (let i = 0; i < n; i++) {
+    const g = ITER.good[i], b = ITER.bad[i];
+    html += `<tr><td>${i + 1}</td><td>${g.x.toFixed(3)}</td><td>${b.x.toFixed(3)}</td><td>${b.P.toFixed(4)}</td></tr>`;
+  }
+  body.innerHTML = html;
+  const c = document.getElementById("iterCanvas");
+  const {g, w, h} = setupCanvas(c);
+  g.clearRect(0, 0, w, h);
+  const xmin = 0.2, xmax = 1.9, ymin = -0.3, ymax = 4.4;
+  const X = x => 36 + (x - xmin) / (xmax - xmin) * (w - 56);
+  const Y = y => 12 + (ymax - y) / (ymax - ymin) * (h - 32);
+  g.strokeStyle = "#ddd4c6";
+  g.beginPath(); g.moveTo(X(xmin), Y(0)); g.lineTo(X(xmax), Y(0)); g.stroke();
+  g.strokeStyle = "#1c1915"; g.lineWidth = 1.6; g.beginPath();
+  for (let x = 0.3; x <= 1.7; x += 0.02) {
+    const px = X(x), py = Y(x ** 3);
+    x === 0.3 ? g.moveTo(px, py) : g.lineTo(px, py);
+  }
+  g.stroke();
+  g.strokeStyle = "#0f5f66"; g.setLineDash([4, 3]);
+  g.beginPath(); g.moveTo(X(xmin), Y(0.125)); g.lineTo(X(xmax), Y(0.125)); g.stroke();
+  g.setLineDash([]);
+  function dots(arr, color, ysel) {
+    g.fillStyle = color;
+    arr.forEach(p => { g.beginPath(); g.arc(X(p.x), Y(ysel(p)), 4.5, 0, Math.PI * 2); g.fill(); });
+  }
+  g.fillStyle = "#9a4516";
+  g.beginPath(); g.arc(X(1.6), Y(1.6 ** 3), 4.5, 0, Math.PI * 2); g.fill();
+  dots(ITER.good, "#215c32", p => p.x ** 3);
+  dots(ITER.bad, "#9a4516", p => p.x ** 3);
+  g.font = "13px sans-serif"; g.fillStyle = "#5c564c";
+  g.fillText("绿点：先验钉在预测", 12, 18);
+  g.fillText("橙点：每轮把 P 乘小", 12, 36);
+}
+
+["m1","v1","m2","v2"].forEach(id => document.getElementById(id).addEventListener("input", drawMerge));
+document.getElementById("stepBtn").addEventListener("click", oneStep);
+document.getElementById("resetBtn").addEventListener("click", resetTrack);
+document.getElementById("playBtn").addEventListener("click", () => {
+  playing = !playing;
+  document.getElementById("playBtn").textContent = playing ? "暂停" : "连续";
+  const tick = () => { if (!playing) return; oneStep(); setTimeout(tick, 280); };
+  tick();
+});
+["q","r"].forEach(id => document.getElementById(id).addEventListener("input", drawTrack));
+document.getElementById("iterBtn").addEventListener("click", iterOnce);
+document.getElementById("iterReset").addEventListener("click", iterReset);
+window.addEventListener("resize", () => { drawMerge(); drawTrack(); drawEkf(); renderIter(); });
+drawMerge(); resetTrack(); drawEkf(); iterReset();
+</script>
+</body>
+</html>

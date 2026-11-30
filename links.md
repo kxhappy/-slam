@@ -1,6 +1,6 @@
 # 学习站和项目页
 
-大模型算法和图解、代码入口在 [large-models](large-models/README.md)。卡尔曼滤波的阅读顺序和教程在 [kalman](kalman/README.md)。
+大模型算法和图解、代码入口在 [large-models](large-models/README.md)。卡尔曼滤波的阅读顺序在 [kalman](kalman/README.md)，可交互的原理页是 [kalman/site/index.html](kalman/site/index.html)。
 
 论文按目录分类，不在这里按 surveys 堆在一起。3D 高斯见 [3dgs/papers.md](3dgs/papers.md)，NeRF 见 [nerf/papers.md](nerf/papers.md)。下面只保留核对过的项目页，以及能顺着读代码或论文的教程。没有单独教程的系统不填学习站。
 
