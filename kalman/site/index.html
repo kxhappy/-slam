@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>卡尔曼滤波原理</title>
+<title>卡尔曼滤波这一族</title>
 <style>
   :root {
     --paper: #f3efe6;
@@ -17,7 +17,7 @@
     --warn: #7a2e16;
   }
   * { box-sizing: border-box; }
-  html { scroll-behavior: smooth; }
+  html { scroll-behavior: smooth; scroll-padding-top: 84px; }
   body {
     margin: 0;
     background: var(--paper);
@@ -26,56 +26,46 @@
     line-height: 1.65;
     font-size: 18px;
   }
-  header.top {
-    padding: 48px 24px 20px;
-    max-width: 920px;
-    margin: 0 auto;
-  }
+  header.top { padding: 48px 24px 20px; max-width: 920px; margin: 0 auto; }
   header.top p.kicker {
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
+    letter-spacing: 0.14em; text-transform: uppercase;
     font-family: "Avenir Next", "Segoe UI", sans-serif;
-    font-size: 12px;
-    color: var(--measure);
-    margin: 0 0 8px;
+    font-size: 12px; color: var(--measure); margin: 0 0 8px;
   }
   h1 { font-weight: 560; font-size: 40px; line-height: 1.15; margin: 0 0 12px; }
-  .lede { font-size: 20px; color: var(--muted); margin: 0; max-width: 40em; }
+  .lede { font-size: 20px; color: var(--muted); margin: 0; max-width: 42em; }
   nav {
     position: sticky; top: 0; z-index: 2;
-    background: rgba(243,239,230,0.92);
+    background: rgba(243,239,230,0.94);
     backdrop-filter: blur(8px);
     border-bottom: 1px solid var(--line);
   }
   nav ol {
     max-width: 920px; margin: 0 auto; padding: 10px 24px;
-    display: flex; flex-wrap: wrap; gap: 8px 16px;
-    list-style: none; font-family: "Avenir Next", "Segoe UI", sans-serif; font-size: 14px;
+    display: flex; flex-wrap: wrap; gap: 8px 14px;
+    list-style: none;
+    font-family: "Avenir Next", "Segoe UI", sans-serif; font-size: 14px;
   }
   nav a { color: var(--ink); text-decoration: none; border-bottom: 1px solid transparent; }
   nav a:hover { border-bottom-color: var(--measure); }
   main { max-width: 920px; margin: 0 auto; padding: 12px 24px 80px; }
-  section { padding: 28px 0 8px; border-top: 1px solid var(--line); }
+  section { padding: 28px 0 8px; border-top: 1px solid var(--line); scroll-margin-top: 72px; }
   h2 { font-size: 28px; margin: 0 0 8px; }
   h3 { font-size: 20px; margin: 22px 0 6px; }
   p { margin: 10px 0; }
   .card {
-    background: var(--card);
-    border: 1px solid var(--line);
-    border-radius: 12px;
-    padding: 16px 16px 12px;
-    margin: 16px 0;
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: 12px; padding: 16px 16px 12px; margin: 16px 0;
   }
   canvas { width: 100%; height: 240px; display: block; }
+  canvas.short { height: 150px; }
   .row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 22px; }
   label {
     display: flex; flex-direction: column; gap: 4px;
     font-family: "Avenir Next", "Segoe UI", sans-serif; font-size: 13px; color: var(--muted);
   }
   input[type="range"] { width: 100%; accent-color: var(--measure); }
-  .readout {
-    display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px;
-  }
+  .readout { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
   .readout div {
     background: var(--paper); border-radius: 8px; padding: 8px 10px;
     font-family: "Avenir Next", "Segoe UI", sans-serif; font-size: 14px;
@@ -85,33 +75,55 @@
   .swatch.predict { background: var(--predict); }
   .swatch.measure { background: var(--measure); }
   .swatch.post { background: var(--post); }
-  button, .btn {
+  button {
     font-family: "Avenir Next", "Segoe UI", sans-serif;
     background: var(--ink); color: var(--paper); border: 0; border-radius: 999px;
     padding: 8px 14px; font-size: 14px; cursor: pointer;
+    scroll-margin-top: 96px;
   }
   button.ghost { background: transparent; color: var(--ink); border: 1px solid var(--line); }
   .actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
   table { width: 100%; border-collapse: collapse; font-family: "Avenir Next", "Segoe UI", sans-serif; font-size: 14px; }
-  th, td { text-align: right; padding: 6px 8px; border-bottom: 1px solid var(--line); }
+  th, td { text-align: right; padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
   th:first-child, td:first-child { text-align: left; }
-  .warn {
-    border-left: 3px solid var(--warn);
-    padding: 4px 0 4px 14px;
-    color: var(--ink);
-  }
+  table.prose th, table.prose td { text-align: left; }
+  table.prose td:first-child, table.prose th:first-child { white-space: nowrap; }
+  .warn { border-left: 3px solid var(--warn); padding: 4px 0 4px 14px; }
   .formula {
-    display: flex; flex-wrap: nowrap; align-items: center; gap: 0.45em 0.7em; white-space: nowrap;
-    background: var(--card); border: 1px solid var(--line); border-radius: 10px;
-    padding: 12px 14px; margin: 12px 0; overflow-x: auto;
+    display: flex; flex-wrap: nowrap; align-items: center; gap: 0.35em 0.55em;
+    white-space: nowrap; background: var(--card); border: 1px solid var(--line);
+    border-radius: 10px; padding: 12px 14px; margin: 12px 0; overflow-x: auto;
   }
-  .frac { display: inline-flex; flex-direction: column; align-items: center; line-height: 1.15; margin: 0 0.12em; vertical-align: middle; }
+  .frac { display: inline-flex; flex-direction: column; align-items: center; line-height: 1.15; margin: 0 0.12em; }
   .frac b { font-weight: 500; border-bottom: 1px solid var(--ink); padding: 0 0.28em 1px; }
   .frac i { font-style: normal; padding: 1px 0.28em 0; }
-  ol.steps { padding-left: 1.2em; }
-  ol.steps li { margin: 8px 0; }
+  ol.flow { list-style: none; margin: 12px 0; padding: 0; counter-reset: step; }
+  ol.flow > li {
+    counter-increment: step;
+    display: grid; grid-template-columns: 2em 1fr; gap: 8px; margin: 10px 0;
+  }
+  ol.flow > li > div { min-width: 0; }
+  ol.flow > li::before {
+    content: counter(step);
+    width: 1.7em; height: 1.7em; margin-top: 3px;
+    display: grid; place-items: center;
+    border-radius: 50%; background: var(--ink); color: var(--paper);
+    font-family: "Avenir Next", "Segoe UI", sans-serif; font-size: 13px;
+  }
+  .phase {
+    font-family: "Avenir Next", "Segoe UI", sans-serif;
+    font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase;
+    color: var(--measure); margin: 18px 0 0;
+  }
+  .trace {
+    font-family: "Avenir Next", "Segoe UI", sans-serif;
+    font-size: 14px; line-height: 1.55;
+    background: var(--paper); border-radius: 8px; padding: 10px 12px; margin-top: 8px;
+  }
+  .trace div { padding: 1px 0; }
   footer { color: var(--muted); font-size: 15px; padding-top: 24px; }
   a { color: var(--measure); }
+  code { font-family: "Avenir Next", "Segoe UI", sans-serif; font-size: 0.92em; }
   @media (max-width: 700px) {
     h1 { font-size: 32px; }
     .row, .readout { grid-template-columns: 1fr; }
@@ -121,29 +133,62 @@
 </head>
 <body>
 <header class="top">
-  <p class="kicker">Kalman filter</p>
-  <h1>卡尔曼滤波在算什么</h1>
-  <p class="lede">预测给出一个带方差的猜测，测量给出另一个。滤波做的唯一一件事，是按两者的不确定度加权，得到方差更小的后验。后面的扩展、迭代和误差状态，都是在旋转和非线性函数上保住这件事。</p>
+  <p class="kicker">Kalman family</p>
+  <h1>卡尔曼滤波这一族</h1>
+  <p class="lede">每一种都是同一对动作：预测把状态和协方差推到现在，更新按不确定度把测量融进去。KF、EKF、迭代 EKF、UKF、ESKF、不变 EKF、MSCKF 的差别，在于状态放在哪、非线性从哪一步穿过、协方差记在谁身上。下面每一节都按可以照着写程序的顺序展开。</p>
 </header>
 <nav>
   <ol>
-    <li><a href="#merge">合成</a></li>
-    <li><a href="#cycle">预测与更新</a></li>
+    <li><a href="#map">族谱</a></li>
+    <li><a href="#merge">一次更新</a></li>
+    <li><a href="#kf">KF</a></li>
     <li><a href="#info">信息形式</a></li>
-    <li><a href="#linearize">线性化</a></li>
-    <li><a href="#iterate">迭代</a></li>
-    <li><a href="#error">误差状态</a></li>
-    <li><a href="#nav">导航</a></li>
+    <li><a href="#ekf">EKF</a></li>
+    <li><a href="#iterate">迭代 EKF</a></li>
+    <li><a href="#ukf">UKF</a></li>
+    <li><a href="#eskf">ESKF</a></li>
+    <li><a href="#inekf">不变 EKF</a></li>
+    <li><a href="#msckf">MSCKF</a></li>
+    <li><a href="#nav">接到里程计</a></li>
   </ol>
 </nav>
 <main>
+
+<section id="map">
+  <h2>1. 先看谁改了哪一步</h2>
+  <p>符号先固定。上标 ⁻ 是测量到来之前的预测，没有上标的是更新后的后验。x̂ 是估计，P 是协方差，Q 是过程噪声，R 是测量噪声，y 是新息。非线性函数写作 f 和 h，它们在当前估计处的雅可比写作 F 和 H。</p>
+  <div class="card" style="overflow-x:auto">
+    <table class="prose">
+      <thead><tr><th>算法</th><th>状态</th><th>预测怎么走</th><th>更新怎么走</th></tr></thead>
+      <tbody>
+        <tr><td>KF</td><td>向量</td><td>x⁻ = Fx + Bu，P⁻ = FPFᵀ + Q</td><td>线性 H，卡尔曼增益</td></tr>
+        <tr><td>信息滤波</td><td>同一向量，记 Λ = P⁻¹</td><td>先回到协方差，或在 Q = 0 时用 F 的逆</td><td>Λ 和信息向量做加法</td></tr>
+        <tr><td>EKF</td><td>向量</td><td>均值走 f，协方差走 F</td><td>残差走 h，增益走 H</td></tr>
+        <tr><td>迭代 EKF</td><td>向量或流形</td><td>与 EKF 相同</td><td>反复线性化；先验钉在预测；P 只更新一次</td></tr>
+        <tr><td>UKF</td><td>向量</td><td>2n+1 个 sigma 点过 f</td><td>同一批点过 h，再收回均值和协方差</td></tr>
+        <tr><td>集合 KF</td><td>一群样本</td><td>每个样本走 f</td><td>用样本协方差计算增益</td></tr>
+        <tr><td>ESKF</td><td>名义状态 + 切空间误差</td><td>名义走 f，P 走误差的 F</td><td>求出小误差，注入名义状态，再把误差清零</td></tr>
+        <tr><td>不变 EKF</td><td>李群上的状态</td><td>群上积分；线性化矩阵只依赖输入</td><td>在不变误差上做增益，再指数映射回去</td></tr>
+        <tr><td>MSCKF</td><td>IMU 状态 + 一段历史位姿</td><td>IMU 传播，并克隆当前位姿</td><td>特征不进状态，用零空间把路标消掉</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>粒子滤波和互补滤波不在这一族里。下面从一次标量更新开始，后面每一种都回到这五个量：预测、新息、新息协方差 S、增益 K、后验。</p>
+</section>
+
 <section id="merge">
-  <h2>1. 两个高斯怎么合成</h2>
-  <p>标量情形最干净。预测说状态在 x⁻，方差 P。测量直接观察这个状态，读数 z，方差 R。两者独立。后验仍是高斯，它的精度（方差的倒数）是两者精度之和：</p>
-  <div class="formula"><span class="frac"><b>1</b><i>P⁺</i></span> = <span class="frac"><b>1</b><i>P</i></span> + <span class="frac"><b>1</b><i>R</i></span>，x⁺ = P⁺ (<span class="frac"><b>x⁻</b><i>P</i></span> + <span class="frac"><b>z</b><i>R</i></span>)</div>
-  <p>整理成「从预测出发，沿新息走一步」就是卡尔曼增益。新息是 z - x⁻。增益是预测方差在总方差里占的比例：</p>
-  <div class="formula">K = <span class="frac"><b>P</b><i>P+R</i></span>, x⁺ = x⁻ + K(z-x⁻), P⁺ = (1-K)P</div>
-  <p>可以把它看成在最小化后验方差。令 x = x⁻ + K(z-x⁻)，预测误差留下 (1-K)，测量误差以 K 进入。后验方差 (1-K)^2 P + K^2 R 对 K 求导，零点就是 K = P/(P+R)。R 越大，K 越小，测量几乎不推动状态。P 越大，K 越接近 1，状态被拉向测量。</p>
+  <h2>2. 一次更新就是两个高斯的精度加权</h2>
+  <p>标量、直接观察状态时，H = 1。预测是均值 x⁻、方差 P，测量是 z、方差 R。后验精度是两者精度之和，均值按精度加权：</p>
+  <div class="formula">
+    <span class="frac"><b>1</b><i>P⁺</i></span>
+    <span>=</span>
+    <span class="frac"><b>1</b><i>P</i></span>
+    <span>+</span>
+    <span class="frac"><b>1</b><i>R</i></span>
+    <span>，</span>
+    <span>x⁺ = P⁺ (x⁻ / P + z / R)</span>
+  </div>
+  <p>增益 K = P / (P + R) 是同一件事的另一种写法：x⁺ = x⁻ + K (z − x⁻)，P⁺ = (1 − K) P。P 比 R 大，K 接近 1，后验跟着测量走；R 比 P 大，K 接近 0，测量几乎不改状态。</p>
   <div class="card">
     <canvas id="mergeCanvas" width="880" height="320"></canvas>
     <div class="row">
@@ -154,15 +199,67 @@
     </div>
     <div class="readout" id="mergeOut"></div>
   </div>
-  <p>默认数值就是手算例：x⁻=0，P=1，z=1，R=1。增益 1/2，后验均值 0.5，方差 0.5。再来一次同样的测量，预测已经是 0.5 和 0.5，增益变成 1/3，后验均值 2/3，方差 1/3。两次独立测量的最优融合就是这个数。</p>
 </section>
 
-<section id="cycle">
-  <h2>2. 预测把不确定度带到下一时刻</h2>
-  <p>上一步的后验是下一步的起点。状态会动，模型写成 xₖ = xₖ₋₁ + uₖ + wₖ，wₖ 的方差是过程噪声 Q。预测做两件事：均值走已知输入 u，方差加上这段时间里模型没写进去的运动。</p>
-  <div class="formula">x⁻ = x + u, P⁻ = P + Q</div>
-  <p>然后用第 1 节的公式吃进新测量。Q=0 时方差只减不增，滤波器越来越不相信新测量，真值一动就跟不上。Q 是「允许状态在一步之内变多少」。</p>
-  <p>下面这条轨迹的真值每步前进 0.35。滤波器不知道这个速度，预测时均值保持不动，只把方差加上 Q，再被带噪声的位置测量拉回去。阴影是估计的 ± 2√P。</p>
+<section id="kf">
+  <h2>3. 线性 KF：预测，然后更新</h2>
+  <p>模型是线性的。过程噪声 w 和测量噪声 v 互相独立，也都和初值独立，并且都是零均值高斯。原文是 Kalman，<a href="https://doi.org/10.1115/1.3662552">A New Approach to Linear Filtering and Prediction Problems</a>，1960。</p>
+  <div class="formula">xₖ = F xₖ₋₁ + B uₖ + w，w ~ N(0, Q)</div>
+  <div class="formula">zₖ = H xₖ + v，v ~ N(0, R)</div>
+  <p class="phase">Predict</p>
+  <ol class="flow">
+    <li><div>把上一拍的后验经状态转移和已知输入推到这一拍。均值走完整的线性式。<div class="formula">x̂⁻ = F x̂ + B u</div></div></li>
+    <li><div>协方差跟着 F 走，再加上这一拍模型没写进去的过程噪声。<div class="formula">P⁻ = F P Fᵀ + Q</div>Q = 0 时，滤波器会越来越相信自己的预测，新测量几乎改不动状态。</div></li>
+  </ol>
+  <p class="phase">Update</p>
+  <ol class="flow">
+    <li><div>新息是测量减去预测测量。<div class="formula">y = z − H x̂⁻</div></div></li>
+    <li><div>新息协方差是预测不确定度传过 H 之后再加 R。<div class="formula">S = H P⁻ Hᵀ + R</div></div></li>
+    <li><div>增益的每一列表示：这一维残差增加 1，状态各分量该挪多少。<div class="formula">K = P⁻ Hᵀ S⁻¹</div></div></li>
+    <li><div>用增益修正均值。<div class="formula">x̂ = x̂⁻ + K y</div></div></li>
+    <li><div>程序里的协方差用 Joseph 形式。K 有舍入误差时它仍保持半正定。<div class="formula">P = (I − KH) P⁻ (I − KH)ᵀ + K R Kᵀ</div>K 恰好是最优增益时，它和短式 P = (I − KH) P⁻ 相同。短式一次减法就可能得到负的对角元。更新后再令 P ← (P + Pᵀ) / 2，只修浮点不对称。</div></li>
+    <li><div>可选的门限：马氏距离 yᵀ S⁻¹ y 在模型正确时服从自由度等于测量维数的卡方分布。超过分位数就丢掉这次测量，或先把 R 放大再融合。门限用的是 S。只用 R 会把正常的预测不确定度当成野值。</div></li>
+  </ol>
+
+  <h3>标量上一步一步算</h3>
+  <p>这里 F = 1，H = 1，没有输入。点「教科书两步」会从 x = 0、P = 1 出发，Q = 0，两次都测到 z = 1、R = 1。第一次后验是 0.5，方差 0.5。第二次后验是 2/3，方差 1/3。这就是两次独立测量的精度加权。</p>
+  <div class="card">
+    <div class="row">
+      <label>过程噪声 Q <span id="kfQv"></span><input id="kfQ" type="range" min="0" max="1" step="0.01" value="0"></label>
+      <label>测量噪声 R <span id="kfRv"></span><input id="kfR" type="range" min="0.05" max="2" step="0.01" value="1"></label>
+      <label>这一次的测量 z <span id="kfZv"></span><input id="kfZ" type="range" min="-2" max="3" step="0.01" value="1"></label>
+    </div>
+    <div class="actions">
+      <button id="kfPred" type="button">预测</button>
+      <button id="kfUpd" type="button">更新</button>
+      <button id="kfDemo" type="button" class="ghost">教科书两步</button>
+      <button id="kfReset" type="button" class="ghost">重置</button>
+    </div>
+    <div class="trace" id="kfLog"></div>
+  </div>
+
+  <h3>位置和速度连在一起</h3>
+  <p>常速度模型，采样间隔 Δt = 1。状态是 [位置, 速度]，F = [[1, 1], [0, 1]]，H = [1, 0]，只测位置。初值 x = [0, 0]，P = I。加速度离散方差 σₐ² = 0.25，过程噪声取</p>
+  <div class="formula">Q = σₐ² [[Δt⁴/4, Δt³/2], [Δt³/2, Δt²]] = [[0.0625, 0.125], [0.125, 0.25]]</div>
+  <p>预测之后均值仍是 [0, 0]，协方差变成</p>
+  <div class="formula">P⁻ = [[2.0625, 1.125], [1.125, 1.25]]</div>
+  <p>位置和速度的交叉项 1.125 是这一步动力学写进去的：速度不确定，一步之后位置也不确定。测量 z = 1，R = 0.5。</p>
+  <div class="card" style="overflow-x:auto">
+    <table>
+      <thead><tr><th>量</th><th>值</th></tr></thead>
+      <tbody>
+        <tr><td>新息 y</td><td>1 − 0 = 1</td></tr>
+        <tr><td>S</td><td>2.0625 + 0.5 = 2.5625</td></tr>
+        <tr><td>K</td><td>[0.8049, 0.4390]</td></tr>
+        <tr><td>后验均值</td><td>[0.8049, 0.4390]</td></tr>
+        <tr><td>后验协方差</td><td>[[0.4024, 0.2195], [0.2195, 0.7561]]</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>只看了一个位置，速度也被改了 0.439。增益的第二项来自交叉协方差。若 F 是单位阵，这次位置测量不会动速度。</p>
+
+  <h3>沿着时间走</h3>
+  <p>下面这个滤波器估计一个它看不见的匀速运动。真值每步增加 0.35，预测均值保持不动，预测方差加上 Q，然后用带高斯噪声的位置测量做一次标量更新。真值的速度没有写进模型，所以 Q 要留出这个模型误差。</p>
   <div class="card">
     <canvas id="trackCanvas" width="880" height="300"></canvas>
     <div class="row">
@@ -176,42 +273,107 @@
     </div>
     <p id="trackNote" style="font-family:'Avenir Next','Segoe UI',sans-serif;font-size:14px;color:var(--muted)"></p>
   </div>
-  <h3>测量不是状态本身</h3>
-  <p>一般地，z = Hx + v。H 挑出状态的一个线性组合，例如只看见位置、看不见速度。新息的方差变成 S = HPHᵀ + R，增益是</p>
-  <div class="formula">K = PHᵀ S⁻¹, x⁺ = x⁻ + K(z - Hx⁻), P⁺ = (I-KH)P⁻</div>
-  <p>程序里更稳的是 Joseph 形式 P⁺ = (I-KH)P⁻(I-KH)ᵀ + KRKᵀ。K 有舍入误差时，它仍是半正定的。(I-KH)P 一次减法就可能造出负方差。更新后再令 P ← (P+Pᵀ)/2，只是修掉浮点不对称。</p>
+
+  <h3>R 可分块时，可以一路一路更新</h3>
+  <p>几路测量的噪声互不相关时，R 是块对角。先用第一路做完整个更新，再用后验当作下一路的预测，和把所有行拼成一个大 H 一次求逆，代数结果相同。每一路都是上面的五步。FAST-LIVO2 预测之后先融合激光、再融合图像，用的就是这个顺序。两路若共用一个没写进状态的误差，例如同一个外参，顺序更新会丢掉交叉项，后验偏小。</p>
+
+  <h3>平方根形式只改存储</h3>
+  <p>记 P = SSᵀ，Q = LLᵀ。预测时拼矩阵 M = [F S, L]。对 Mᵀ 做 QR 分解，上三角因子 Rₜ 满足 Rₜᵀ Rₜ = P⁻。新的因子取 Rₜᵀ。更新可以走 Joseph 形式，再对后验做一次 Cholesky，得到新的 S。这样协方差以因子的形式进出，减法消元不会直接作用在 P 上。</p>
+
+  <h3>有些量只考虑、不更新</h3>
+  <p>Schmidt 滤波把状态分成要估计的 x 和只考虑的 c，例如一组不想在线拉动的外参。预测时两块都传播。更新时 S 用完整的 H = [Hₓ H_c] 和完整的 P，包括交叉块 Pₓc：</p>
+  <div class="formula">S = Hₓ Pₓₓ Hₓᵀ + Hₓ Pₓc H_cᵀ + H_c P_cx Hₓᵀ + H_c P_cc H_cᵀ + R</div>
+  <div class="formula">Kₓ = (Pₓₓ Hₓᵀ + Pₓc H_cᵀ) S⁻¹</div>
+  <p>只把 Kₓ 加到 x 上，c 的均值不动。估计块的协方差是 Pₓₓ ← Pₓₓ − Kₓ S Kₓᵀ，交叉块是 Pₓc ← Pₓc − Kₓ Hₓ Pₓc − Kₓ H_c P_cc，P_cc 保持预测值。c 的不确定度因此仍压低 x 的增益。把 Pₓc 当成 0，S 会偏小，x 会过于自信。</p>
+
+  <h3>RTS 平滑：正向滤波之后再往回走</h3>
+  <p>在线里程计只能滤波，因为未来测量还不存在。离线可以把同一条轨迹再修一遍。正向 KF 留下每一拍的后验 x̂ₖ、Pₖ，以及下一拍的预测 x̂⁻ₖ₊₁、P⁻ₖ₊₁。反向从最后一拍开始，那里的平滑值就等于滤波后验。对更早的 k：</p>
+  <ol class="flow">
+    <li><div>平滑增益<div class="formula">Cₖ = Pₖ Fₖ₊₁ᵀ (P⁻ₖ₊₁)⁻¹</div></div></li>
+    <li><div>用未来的平滑结果拉回这一拍<div class="formula">xₖˢ = x̂ₖ + Cₖ (xₖ₊₁ˢ − x̂⁻ₖ₊₁)</div></div></li>
+    <li><div>协方差同样拉回<div class="formula">Pₖˢ = Pₖ + Cₖ (Pₖ₊₁ˢ − P⁻ₖ₊₁) Cₖᵀ</div></div></li>
+  </ol>
+
+  <h3>集合卡尔曼滤波</h3>
+  <p>状态维数高到存不下 P 时，用 N 个样本代替协方差。它仍使用卡尔曼增益。</p>
+  <ol class="flow">
+    <li><div>每个样本各自走非线性预测，并加上一份过程噪声。样本均值和样本协方差（除以 N − 1）就是 x̂⁻ 和 P⁻。</div></li>
+    <li><div>每个样本过 h，得到预测测量的样本。由此算出 P_xz 和 P_zz，K = P_xz (P_zz + R)⁻¹。</div></li>
+    <li><div>Evensen 的更新给每个样本一份独立的测量噪声 εᵢ ~ N(0, R)：<div class="formula">Xᵢ ← Xᵢ⁻ + K (z + εᵢ − h(Xᵢ⁻))</div>εᵢ 用来维持样本方差。样本太少时样本协方差秩亏，需要膨胀或局域化。机器人里程计的状态通常只有十几维到几十维，显式 P 更直接。</div></li>
+  </ol>
+  <p>没有被 H 看到的方向，更新不会减小那一维的方差。速度积分出来的位置在没有绝对观测时方差会一直变大。把该方向的方差清零，等于假装做过一次完美测量。</p>
 </section>
 
 <section id="info">
-  <h2>3. 信息形式是同一件事的加法</h2>
-  <p>令 Λ = P⁻¹，η = Λ x。精度高的方向 Λ 的特征值大。线性测量的更新是加上一项，没有到来的传感器加零矩阵：</p>
-  <div class="formula">Λ ← Λ + Hᵀ R⁻¹ H, η ← η + Hᵀ R⁻¹ z, x = Λ⁻¹η</div>
-  <p>第 1 节的两次测量可以这样算。先验 Λ=1，η=0。两次 z=1、R=1 之后 Λ=3，η=2，均值 2/3。和反复用增益公式的结果相同。求逆的矩阵和状态一样大。点残差有上千维时，这比组装 S 再对测量维数求逆便宜。FAST-LIO 的增益用的是同一条矩阵求逆引理。</p>
+  <h2>4. 信息形式：更新变成加法</h2>
+  <p>令 Λ = P⁻¹，η = Λ x̂。精度高的方向，Λ 的特征值大。线性测量的更新不组装 S：</p>
+  <ol class="flow">
+    <li><div>每一路测量加上自己的信息。没有到来的传感器加零矩阵。<div class="formula">Λ ← Λ + Hᵀ R⁻¹ H</div><div class="formula">η ← η + Hᵀ R⁻¹ z</div></div></li>
+    <li><div>需要均值时再求逆一次。求逆的尺寸是状态维数。<div class="formula">x̂ = Λ⁻¹ η</div></div></li>
+  </ol>
+  <p>预测在信息形式里不方便，因为 Q 加在协方差上。通用做法是四步：P = Λ⁻¹，x̂ = P η，按 KF 的预测得到 x̂⁻ 和 P⁻，再令 Λ⁻ = (P⁻)⁻¹，η⁻ = Λ⁻ x̂⁻。Q = 0 且 F 可逆时可以不绕回去：Λ⁻ = F⁻ᵀ Λ F⁻¹，η⁻ = F⁻ᵀ η。</p>
+  <p>第 2 节的两次测量可以这样算。先验 Λ = 1，η = 0。两次 z = 1、R = 1 之后 Λ = 3，η = 2，均值 2/3。和增益公式相同。点残差有上千维、R 又能按块求逆时，这比组装 S 再对测量维数求逆便宜。矩阵求逆引理把两种增益写成同一个值：</p>
+  <div class="formula">K = P Hᵀ (H P Hᵀ + R)⁻¹ = (P⁻¹ + Hᵀ R⁻¹ H)⁻¹ Hᵀ R⁻¹</div>
+
+  <h3>误差状态用的是另一套账</h3>
+  <p>先验误差均值是 0。信息矩阵仍是 (P⁻)⁻¹，残差 r = z − h(x̂⁻) 只贡献对误差的信息 ξ：</p>
+  <ol class="flow">
+    <li><div><div class="formula">Λ = (P⁻)⁻¹ + Hᵀ R⁻¹ H</div></div></li>
+    <li><div><div class="formula">ξ = Hᵀ R⁻¹ r</div></div></li>
+    <li><div><div class="formula">δx = Λ⁻¹ ξ，P⁺ = Λ⁻¹</div></div></li>
+  </ol>
   <div class="warn">
-    <p>误差状态里还有另一套账。先验误差是 0，信息矩阵仍是 P⁻¹，残差 r = z - h(x̂) 只贡献 ξ = Hᵀ R⁻¹ r。修正量是 δ x = (P⁻¹+Hᵀ R⁻¹H)⁻¹ξ。这里的 ξ 是对误差的信息。全状态公式里的 z 已经用过预测均值，不能再把残差加进同一个 η。</p>
-    <p>数字：x⁻=0，P=1，z=1，R=1。正确结果是 0.5。若 η 里先放入 z，再放入残差 z-x⁻=1，得到 η=2、Λ=2、均值 1。预测被挤掉，测量被算了两次。</p>
+    <p>全状态公式里的 z 已经包含绝对测量，误差公式里的 r 是扣掉预测之后的残差。两套不能加进同一个信息向量。</p>
+    <p>数字：x⁻ = 0，P = 1，z = 1，R = 1。误差形式得到 δx = 0.5。若 η 里先放入 z，再放入残差 z − x⁻ = 1，得到 η = 2、Λ = 2、均值 1。预测被挤掉，测量被算了两次。</p>
   </div>
 </section>
 
-<section id="linearize">
-  <h2>4. 非线性时，只把协方差交给切线</h2>
-  <p>预测函数 f 和测量函数 h 不是矩阵时，均值仍走完整的非线性函数，协方差走一阶泰勒展开。展开点用当前要线性化的那个估计：预测雅可比在 x̂ₖ₋₁，测量雅可比在预测均值 x̂⁻。</p>
-  <div class="formula">F = <span class="frac"><b>∂ f</b><i>∂ x</i></span>, P⁻ = FPFᵀ + Q, y = z - h(x̂⁻), H = <span class="frac"><b>∂ h</b><i>∂ x</i></span>|_{x̂⁻}</div>
-  <p>切线只在展开点附近像原函数。下图里 h(x)=x^3，真值在 0.5，测量 z=0.125。在远离真值的 x=1.6 处，切线斜率 3x^2=7.68，比真值附近的斜率 0.75 陡十倍。扩展卡尔曼滤波按这根陡切线理解残差，会觉得「状态只要挪一点点，测量就能对上」，于是步子偏小，而且对这次更新过于自信。</p>
+<section id="ekf">
+  <h2>5. EKF：均值走非线性，协方差走切线</h2>
+  <p>f 和 h 不是矩阵时，仍做预测和更新。均值用函数本身，协方差用一阶泰勒展开。展开点用当前这一步的估计：预测雅可比在上一拍后验，测量雅可比在预测均值。</p>
+  <p class="phase">Predict</p>
+  <ol class="flow">
+    <li><div>均值走完整的 f。<div class="formula">x̂⁻ = f(x̂, u)</div></div></li>
+    <li><div>在 x̂ 处计算 F = ∂f/∂x，协方差仍是线性传播。<div class="formula">P⁻ = F P Fᵀ + Q</div></div></li>
+  </ol>
+  <p class="phase">Update</p>
+  <ol class="flow">
+    <li><div>预测测量走 h，残差是 z − h(x̂⁻)。</div></li>
+    <li><div>在 x̂⁻ 处计算 H = ∂h/∂x。</div></li>
+    <li><div>后面和 KF 相同：S = H P⁻ Hᵀ + R，K = P⁻ Hᵀ S⁻¹，x̂ = x̂⁻ + K y，P 用 Joseph 形式。</div></li>
+  </ol>
+  <p>一阶展开丢掉的项会变成有偏的均值和偏小的协方差。线性化点离真值很远时，H 的方向是错的，增益会把状态朝错误方向拉，下一步的线性化点更远。雅可比要用这一拍的预测均值。用一个过时的名义点，或在 ±π 附近对欧拉角做差分，都会得到不能用的 H。</p>
+  <p>下图是 h(x) = x³。真值在 0.5 时测量是 0.125。在 x = 1.6 处切线斜率 3x² = 7.68，真值附近的斜率是 0.75。取预测均值 1.6、P = 1、z = 0.125、R = 0.05，EKF 的中间量是：</p>
+  <div class="card" style="overflow-x:auto">
+    <table>
+      <tbody>
+        <tr><td>预测测量 h(1.6)</td><td>4.096</td></tr>
+        <tr><td>H</td><td>7.68</td></tr>
+        <tr><td>新息 y</td><td>0.125 − 4.096 = −3.971</td></tr>
+        <tr><td>S</td><td>7.68² + 0.05 = 59.032</td></tr>
+        <tr><td>K</td><td>0.130</td></tr>
+        <tr><td>后验均值</td><td>1.083</td></tr>
+        <tr><td>后验方差</td><td>0.000847</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>斜率被高估了大约十倍，于是滤波器觉得状态只要挪一点点，测量就能对上。后验停在 1.083，方差几乎塌成 0。纯测量对应的状态是 0.5。下一节用迭代把线性化点挪近，方差也不会在每一轮里被乘小。</p>
   <div class="card">
     <canvas id="ekfCanvas" width="880" height="300"></canvas>
-    <p style="font-family:'Avenir Next','Segoe UI',sans-serif;font-size:14px;color:var(--muted);margin:8px 0 0">曲线是 h(x)=x^3。橙色圆点是线性化点，斜线是该点的切线。水平线是测量 z=0.125，绿点是它对应的状态 0.5。</p>
+    <p style="font-family:'Avenir Next','Segoe UI',sans-serif;font-size:14px;color:var(--muted);margin:8px 0 0">曲线是 h(x) = x³。橙色圆点是线性化点，斜线是该点的切线。水平线是测量 z = 0.125，绿点是它对应的状态 0.5。</p>
   </div>
-  <h3>无迹变换换一种近似</h3>
-  <p>无迹变换不写雅可比。它用 2n+1 个确定性的 sigma 点概括当前高斯，让每个点通过真正的 f 或 h，再从落点收回均值和协方差。线性系统上它和卡尔曼滤波一致。雅可比难导、状态维数又不高时用它。激光一帧有上千个残差、还要反复重算时，每次传播 2n+1 份点云不划算，迭代线性化更常见。</p>
 </section>
 
 <section id="iterate">
-  <h2>5. 迭代时，先验钉在预测上</h2>
-  <p>一次切线不够，就换一个点再切一次。迭代移动的是状态。协方差用最后一次切线算一遍。每一轮都做 P ← (I-KH)P，同一次测量会被当成新测量用掉，方差塌掉，滤波器在错误的位置上变得非常确定。</p>
-  <p>代价的中心始终是预测。记 δ 为相对预测的误差，先验是 δ=0、协方差 P⁻。第 j 轮在 δⱼ 处计算残差和雅可比，高斯–牛顿的正规方程是</p>
-  <div class="formula">((P⁻)⁻¹ + Hⱼᵀ R⁻¹ Hⱼ) δⱼ₊₁ = Hⱼᵀ R⁻¹ (rⱼ + Hⱼ δⱼ)</div>
-  <p>rⱼ + Hⱼδⱼ 把「这一轮的切点已经离开预测」算回先验。丢掉 Hⱼδⱼ，先验中心就从预测点挪到了当前点。</p>
+  <h2>6. 迭代 EKF：先验钉在预测上</h2>
+  <p>一次切线不够，就换一个点再切一次。迭代移动的是状态。协方差只用最后一次切线算一遍。每一轮都做 P ← (I − KH) P，同一次测量会被当成新测量用掉。</p>
+  <p>记 δ 为相对预测状态的误差，先验是 δ = 0、协方差 P⁻。向量上的 ⊞ 就是加法，旋转上的定义在 ESKF 一节。第 j 轮：</p>
+  <ol class="flow">
+    <li><div>把当前误差注回预测，得到线性化点。<div class="formula">xⱼ = x̂⁻ ⊞ δⱼ，δ₀ = 0</div></div></li>
+    <li><div>在这个点上计算残差和雅可比。<div class="formula">rⱼ = z − h(xⱼ)，Hⱼ = ∂h / ∂δ</div></div></li>
+    <li><div>解锚定在预测上的正规方程。右边的 Hⱼ δⱼ 把「切点已经离开预测」算回先验。<div class="formula">((P⁻)⁻¹ + Hⱼᵀ R⁻¹ Hⱼ) δⱼ₊₁ = Hⱼᵀ R⁻¹ (rⱼ + Hⱼ δⱼ)</div></div></li>
+    <li><div>残差或 δ 的变化足够小，或达到次数上限，就停。然后只做一次协方差更新：<div class="formula">x̂ = x̂⁻ ⊞ δ，P = ((P⁻)⁻¹ + Hᵀ R⁻¹ H)⁻¹</div>H 用最后一轮的雅可比。病态约束下高斯–牛顿可能在两个点之间跳动，所以上限是必要的。</div></li>
+  </ol>
   <div class="card">
     <canvas id="iterCanvas" width="880" height="280"></canvas>
     <div class="actions">
@@ -222,62 +384,158 @@
       <thead><tr><th>轮</th><th>先验钉在预测</th><th>每轮把 P 乘小</th><th>被乘小之后的 P</th></tr></thead>
       <tbody id="iterBody"></tbody>
     </table>
-    <p style="font-family:'Avenir Next','Segoe UI',sans-serif;font-size:14px;color:var(--muted)">预测在 1.6，方差 1。测量 z=0.125，R=0.05，纯测量对应的状态是 0.5。先验会把解从 0.5 稍稍拉向 1.6。</p>
+    <p style="font-family:'Avenir Next','Segoe UI',sans-serif;font-size:14px;color:var(--muted)">预测在 1.6，方差 1。测量 z = 0.125，R = 0.05。第一轮两种算法都得到 1.083，因为 δ 从 0 开始，和 EKF 是同一次线性化。钉住先验的迭代继续走向 0.56 附近。每轮把 P 乘小的那一列停在 0.94 左右，五轮之后方差约 0.0005。</p>
   </div>
 </section>
 
-<section id="error">
-  <h2>6. 旋转的误差在切空间里</h2>
-  <p>四元数有四个数，但姿态只有三个自由度，还要满足范数为 1。把四个分量放进协方差，更新会把范数推离 1，并留下一个没有测量的冗余方向。欧拉角在 ±π 附近跳变。</p>
-  <p>误差状态的分法：名义姿态用旋转矩阵或单位四元数积分，不加噪声；滤波器里的姿态误差是三维旋转向量，协方差是 3×3。更新求出这个小旋转，再用指数映射乘回名义姿态，然后把误差清成 0。乘回去之后，误差的定义变了，协方差要乘上重置雅可比，否则下一步的 P 还写在旧切空间里。</p>
+<section id="ukf">
+  <h2>7. UKF：用确定的样本点穿过非线性</h2>
+  <p>Julier 与 Uhlmann，<a href="https://doi.org/10.1117/12.280797">A New Extension of the Kalman Filter to Nonlinear Systems</a>，1997。无迹变换用 2n + 1 个确定性的 sigma 点概括一个 n 维高斯。每个点通过真正的 f 或 h，再用权重收回均值和协方差。线性系统上它和 KF 一致。对高斯输入，传播后的均值可以达到三阶，协方差达到二阶。EKF 的均值只有一阶。</p>
+  <p>这里用 Julier 的参数：n 维状态取 κ = 3 − n。缩放后的点距是 n + κ，也常写成 λ。权重</p>
+  <div class="formula">W₀ = κ / (n + κ)，Wᵢ = 1 / (2(n + κ))，i = 1 … 2n</div>
+  <p>均值和协方差用同一套权重。缩放形式另外引入 α、β：λ = α²(n + κ) − n，协方差的中心权重再加 1 − α² + β。α 很小的时候点都挤在均值旁边，中心权重变成很大的负数，数值上比较脆。标量三次函数用 κ = 3 − n = 2，三个权重都是正的，并且精确等于 μ³ + 3μσ²。</p>
+  <p class="phase">Predict</p>
+  <ol class="flow">
+    <li><div>对 P 做矩阵平方根，取出列向量。令 c = n + κ。<div class="formula">χ₀ = x̂，χᵢ = x̂ + (√(c P))ᵢ，χᵢ₊ₙ = x̂ − (√(c P))ᵢ</div></div></li>
+    <li><div>每个点走真正的 f：χᵢ⁻ = f(χᵢ, u)。</div></li>
+    <li><div>收回预测。<div class="formula">x̂⁻ = Σ Wᵢ χᵢ⁻</div><div class="formula">P⁻ = Σ Wᵢ (χᵢ⁻ − x̂⁻)(χᵢ⁻ − x̂⁻)ᵀ + Q</div>平方根失败时，先把 P 对称化，再加一个很小的对角载荷。</div></li>
+  </ol>
+  <p class="phase">Update</p>
+  <ol class="flow">
+    <li><div>每个预测 sigma 点走真正的 h：Zᵢ = h(χᵢ⁻)。</div></li>
+    <li><div>收回预测测量、新息协方差和交叉协方差。<div class="formula">ẑ = Σ Wᵢ Zᵢ</div><div class="formula">S = Σ Wᵢ (Zᵢ − ẑ)(Zᵢ − ẑ)ᵀ + R</div><div class="formula">P_xz = Σ Wᵢ (χᵢ⁻ − x̂⁻)(Zᵢ − ẑ)ᵀ</div></div></li>
+    <li><div>增益不再出现 H。<div class="formula">K = P_xz S⁻¹，x̂ = x̂⁻ + K (z − ẑ)，P = P⁻ − K S Kᵀ</div></div></li>
+  </ol>
+  <p>下面这条标量和 EKF 一节相同：预测均值 1.6，P = 1，h(x) = x³，z = 0.125，R = 0.05，κ = 2。没有单独的过程噪声，sigma 点直接穿过 h。</p>
   <div class="card">
-    <svg viewBox="0 0 880 240" width="100%" role="img" aria-label="圆上的姿态和切线上的误差">
-      <circle cx="250" cy="120" r="78" fill="none" stroke="#1c1915" stroke-width="1.4"/>
-      <circle cx="250" cy="42" r="5" fill="#9a4516"/>
-      <line x1="180" y1="42" x2="360" y2="42" stroke="#9a4516" stroke-width="1.4"/>
-      <path d="M300 42 h28" stroke="#9a4516" stroke-width="1.4" marker-end="url(#arr)"/>
-      <text x="250" y="28" text-anchor="middle" font-size="14" fill="#5c564c" font-family="sans-serif">名义姿态</text>
-      <text x="368" y="36" font-size="14" fill="#9a4516" font-family="sans-serif">切向误差 δθ</text>
-      <text x="250" y="220" text-anchor="middle" font-size="14" fill="#5c564c" font-family="sans-serif">姿态活在圆上，误差活在切线上</text>
-      <text x="620" y="78" font-size="16" fill="#1c1915" font-family="serif">注入：R ← R Exp(δθ)</text>
-      <text x="620" y="112" font-size="16" fill="#1c1915" font-family="serif">然后 δθ ← 0</text>
-      <text x="620" y="146" font-size="16" fill="#1c1915" font-family="serif">左乘和右乘只能选一种</text>
-      <defs>
-        <marker id="arr" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
-          <path d="M0 0 L6 3 L0 6 z" fill="#9a4516"/>
-        </marker>
-      </defs>
-    </svg>
+    <canvas id="ukfCanvas" class="short" width="880" height="150"></canvas>
+    <p style="font-family:'Avenir Next','Segoe UI',sans-serif;font-size:14px;color:var(--muted);margin:8px 0 0">橙色是预测均值，青色是两侧的 sigma 点，绿色是 UKF 后验。</p>
+    <div class="row">
+      <label>预测均值 <span id="ukfMv"></span><input id="ukfM" type="range" min="-1" max="2.2" step="0.05" value="1.6"></label>
+      <label>预测方差 P <span id="ukfPv"></span><input id="ukfP" type="range" min="0.05" max="2" step="0.05" value="1"></label>
+      <label>测量 z <span id="ukfZv"></span><input id="ukfZ" type="range" min="-1" max="2" step="0.025" value="0.125"></label>
+      <label>测量方差 R <span id="ukfRv"></span><input id="ukfR" type="range" min="0.02" max="1" step="0.01" value="0.05"></label>
+      <label>κ <span id="ukfKv"></span><input id="ukfK" type="range" min="0" max="4" step="0.1" value="2"></label>
+    </div>
+    <div class="trace" id="ukfOut"></div>
   </div>
-  <p>位置和速度的 ⊞ 就是加法。旋转必须用指数映射。一个程序里预测、测量、注入用同一侧：全是右误差，或全是左误差。两侧混用时，陀螺零偏的符号会反。</p>
-  <p>不变扩展卡尔曼滤波把误差定义成李群上的 χ̂⁻¹χ 或相反的一侧。对满足不变性的系统，误差自己的方程不依赖估计轨迹，线性化可以对照真实轨迹来判断会不会收敛。FAST-LIO 用的是流形上的迭代误差状态滤波：误差在切空间，迭代的先验钉在预测点。两者都避免把旋转当普通向量，误差定义不同。</p>
+  <p>默认数字：三个状态点是 1.600、3.332、−0.132，对应的 h 是 4.096、36.994、−0.002，权重 2/3、1/6、1/6。预测测量 8.896，等于 1.6³ + 3×1.6×1。EKF 的预测测量只有 4.096。UKF 的后验均值约 1.015，方差约 0.288。EKF 的后验方差是 0.000847，因为它把切线当成了整条曲线。</p>
+  <p>计算量和 EKF 同阶，但要算 2n + 1 次非线性函数，还要一次矩阵平方根。雅可比难写、状态维数又不高时用它。激光一帧有上千个残差、还要反复重算时，每次传播 2n + 1 份点云不划算，迭代 EKF 更常见。</p>
+</section>
+
+<section id="eskf">
+  <h2>8. ESKF：名义状态走流形，协方差留在切空间</h2>
+  <p>手册是 Solà，<a href="https://arxiv.org/abs/1711.02508">Quaternion kinematics for the error-state Kalman filter</a>，以及 <a href="https://arxiv.org/abs/1812.01537">机器人状态估计里的李群</a>。四元数有四个数，姿态只有三个自由度，还要满足范数为 1。把四个分量放进 P，更新会把范数推离 1，并留下一个没有测量的冗余方向。欧拉角在 ±π 和万向节锁处雅可比不连续。</p>
+  <p>名义状态 x 用旋转矩阵或单位四元数存储。误差 δx 是切空间里的小向量，维数等于自由度，服从高斯，协方差是 P。三维旋转的误差是 3，不是 4，也不是 9。</p>
+  <p class="phase">Predict</p>
+  <ol class="flow">
+    <li><div>用测量到的 IMU，不加噪声，积分名义状态。比力 a = aₘ − bₐ，角速度 ω = ωₘ − b_g。位置用更新前的速度。<div class="formula">R ← R Exp(ω Δt)</div><div class="formula">p ← p + v Δt + ½ (R a + g) Δt²</div><div class="formula">v ← v + (R a + g) Δt</div>零偏在这一步保持不变。误差均值保持为 0，噪声不进名义轨迹，只进 P。</div></li>
+    <li><div>右误差定义成 q_true = q ⊗ δq，δq ≈ [1, δθ/2]。在 δx = 0 处，误差的连续时间结构是<div class="formula">δṗ = δv</div><div class="formula">δv̇ = −R [a]ₓ δθ − R δbₐ − R nₐ</div><div class="formula">δθ̇ = −[ω]ₓ δθ − δb_g − n_g</div><div class="formula">δḃ = n_b</div>[·]ₓ 是反对称矩阵。若状态里还有重力误差，δv̇ 再加 δg。F 是这组式子对 δx 的雅可比。短步长用 Φ ≈ I + F Δt，旋转块在大步长时用 Exp(−[ω] Δt)。离散过程噪声 Q_d 由 nₐ、n_g 和零偏随机游走经过噪声雅可比得到。</div></li>
+    <li><div>只传播协方差。<div class="formula">P⁻ = Φ P Φᵀ + Q_d</div></div></li>
+  </ol>
+  <p class="phase">Update, inject, reset</p>
+  <ol class="flow">
+    <li><div>残差在名义状态上计算。预测误差均值是 0，所以新息就是残差。<div class="formula">r = z − h(x⁻)，H = ∂h / ∂δx |_{δ=0}</div></div></li>
+    <li><div>对误差做一次普通的 KF 更新。<div class="formula">S = H P⁻ Hᵀ + R，K = P⁻ Hᵀ S⁻¹，δx = K r</div><div class="formula">P = (I − KH) P⁻ (I − KH)ᵀ + K R Kᵀ</div></div></li>
+    <li><div>注入。位置、速度、零偏直接相加。旋转用指数映射，并且全程序只用同一侧。<div class="formula">p ← p + δp，v ← v + δv，b ← b + δb</div><div class="formula">R ← R Exp(δθ)</div>左乘 Exp(δθ) R 是另一侧。两侧混用时，陀螺零偏的符号会反。四元数注入后重新归一化，只吸收数值误差。</div></li>
+    <li><div>注入之后误差的定义变了，先重置协方差，再把误差清零。右误差的一阶重置雅可比是<div class="formula">J_θ = I − ½ [δθ]ₓ</div>J 在位置、速度、零偏上是单位块。P ← J P Jᵀ，然后 δx ← 0。漏掉重置时，下一步的 P 还写在旧切空间里。</div></li>
+  </ol>
+
+  <h3>平面上的航向就是一次注入</h3>
+  <p>只估计一个航向角时，流形是圆，误差是标量，重置雅可比是 1。残差要折回 (−π, π]。算完 δ 再注入：θ ← θ + δ，δ ← 0，P 用 Joseph 形式更新一次。</p>
+  <div class="card">
+    <canvas id="eskCanvas" class="short" width="880" height="220"></canvas>
+    <p style="font-family:'Avenir Next','Segoe UI',sans-serif;font-size:14px;color:var(--muted);margin:8px 0 0">橙色是当前名义航向，青色是测量，绿色是按下注入之后会到达的航向。</p>
+    <div class="row">
+      <label>名义航向 θ <span id="eskThv"></span><input id="eskTh" type="range" min="-3.14" max="3.14" step="0.01" value="0.40"></label>
+      <label>误差方差 P <span id="eskPv"></span><input id="eskP" type="range" min="0.02" max="1.5" step="0.001" value="0.25"></label>
+      <label>测量 z <span id="eskZv"></span><input id="eskZ" type="range" min="-3.14" max="3.14" step="0.01" value="1.00"></label>
+      <label>测量方差 R <span id="eskRv"></span><input id="eskR" type="range" min="0.05" max="1.5" step="0.01" value="0.25"></label>
+    </div>
+    <div class="actions">
+      <button id="eskInject" type="button">计算并注入</button>
+    </div>
+    <div class="trace" id="eskOut"></div>
+  </div>
+
+  <h3>三维旋转的重置会改协方差</h3>
+  <p>P 原是 3×3 的单位阵，误差 δθ = (a, 0, 0)。J = I − ½ [δθ]ₓ，新的协方差是 J Jᵀ。a = 0.1 弧度时，J 的对角是 1，反对角出现 ±0.05，重置后的对角变成 1、1.0025、1.0025。角度若误用成度，增益会差两个数量级。</p>
+  <div class="card">
+    <label>δθ 的第一个分量 a（弧度） <span id="dthv"></span><input id="dth" type="range" min="-0.8" max="0.8" step="0.01" value="0.1"></label>
+    <div class="trace" id="resetOut"></div>
+  </div>
+  <p>完整的四元数重置矩阵以 Solà 笔记为准。手写 F 时用数值差分对照解析式。静止对准时若符号错一处，重力会被吸进水平加速度。</p>
+</section>
+
+<section id="inekf">
+  <h2>9. 不变 EKF：线性化不再跟着错误的轨迹走</h2>
+  <p>Barrau 与 Bonnabel，<a href="https://arxiv.org/abs/1410.1465">The Invariant Extended Kalman Filter as a stable observer</a>。EKF 和 ESKF 的 F、H 都在当前估计处计算。估计一旦偏了，雅可比跟着偏。不变 EKF 把误差定义成李群上的左右不变误差，使满足群仿射性质的系统里，误差自己的线性方程只依赖已知输入。</p>
+  <ol class="flow">
+    <li><div>选定一侧并坚持到底。右不变误差是 η = χ̂⁻¹ χ，左不变误差是 η = χ χ̂⁻¹。SO(2) 上两侧只差一个符号，和上一节的航向误差是同一件事。SE(2)、SE(3) 上两侧的雅可比不同。</div></li>
+    <li><div>名义状态用群上的离散动力学积分。输入是机体速度、角速度这类已知量。</div></li>
+    <li><div>协方差用矩阵 A(u) 传播。对群仿射系统，A 由输入 u 决定，不由 χ̂ 决定。Φ 是 A Δt 的矩阵指数。<div class="formula">P⁻ = Φ P Φᵀ + Q_d</div>因此可观性和稳定性可以对照真实轨迹来判断，收敛域不随起始估计一起移动。</div></li>
+    <li><div>右不变观测写成 Y = χ⁻¹ b + 噪声，b 是群上的已知向量，例如一个位置已知的路标。新息用 χ̂ Y − b，再投影到输出空间。这种观测的 H 也不含 χ̂。</div></li>
+    <li><div>在李代数里做普通的增益更新，得到 δ。然后按同一侧收回状态：右误差用 χ̂ ← χ̂ Exp(δ)，左误差用 χ̂ ← Exp(δ) χ̂。</div></li>
+  </ol>
+  <p>带零偏的惯性导航要把零偏这样的向量放进一个合适的群。<a href="https://arxiv.org/abs/2201.04426">The Geometry of Navigation Problems</a> 给出构造方法。迭代版本 IterIEKF 把不变误差和锚定先验的高斯–牛顿合在一起，见 <a href="https://arxiv.org/abs/2404.10665">arXiv:2404.10665</a>。</p>
+  <p>FAST-LIO 用的是流形上的迭代误差状态滤波：误差在切空间，F 和 H 仍依赖当前估计，迭代的先验钉在预测点。它和不变 EKF 都避免把旋转当普通向量，误差定义和稳定性结论不同。读代码时先确认 ⊞ 是左乘还是右乘。</p>
+</section>
+
+<section id="msckf">
+  <h2>10. MSCKF：路标不进状态</h2>
+  <p>Mourikis 与 Roumeliotis，ICRA 2007，<a href="https://doi.org/10.1109/ROBOT.2007.364024">A Multi-State Constraint Kalman Filter for Vision-aided Inertial Navigation</a>。重投影残差若把特征点也放进状态，维数会随路标增长。MSCKF 的状态只有当前 IMU 状态，加上一个窗口里克隆下来的历史位姿。它仍然是 EKF，线性化误差留在边缘化之后的协方差里。</p>
+  <p class="phase">Predict and clone</p>
+  <ol class="flow">
+    <li><div>IMU 只传播当前状态 x_I。窗口里的旧位姿是过去的量，预测时数值不变。协方差按块传播：P_II ← Φ P_II Φᵀ + Q_d，交叉块 P_IC ← Φ P_IC，位姿块 P_CC 不动。</div></li>
+    <li><div>新的一帧到来时，把当前相机位姿克隆进状态。相机位姿是 IMU 状态的函数 g(x_I)（外参若在估计里，也进 g）。令 J = ∂g/∂x，对已有克隆的列是 0。<div class="formula">P ← [[P, P Jᵀ], [J P, J P Jᵀ]]</div>新位姿和当前 IMU 状态因此完全相关。这是一次状态增广，不是一次测量更新。</div></li>
+  </ol>
+  <p class="phase">Update one feature</p>
+  <ol class="flow">
+    <li><div>一个静态特征要在窗口里被看到多次，并且有足够视差。用这些位姿把特征位置 p_f 三角化或做一次高斯–牛顿。p_f 只是这条残差的线性化点，不写入滤波器状态。</div></li>
+    <li><div>堆叠重投影残差 r，以及它对窗口位姿的雅可比 H_x、对特征的雅可比 H_f。</div></li>
+    <li><div>对 H_f 做 QR 分解，取出它的左零空间 Q₂，使 Q₂ᵀ H_f = 0。H_f 满列秩且行数大于 3 时，剩下的残差维数是观测数减 3。<div class="formula">r′ = Q₂ᵀ r，H′ = Q₂ᵀ H_x</div>这一步把特征的不确定度投影掉，留下只约束位姿的残差。</div></li>
+    <li><div>若 r′ 的行数仍远大于状态维数，再对 H′ 做一次薄 QR，把更新压到与状态同阶的行数上。然后用 r′、H′ 做一次普通 EKF 更新，P 用 Joseph 形式。</div></li>
+    <li><div>这一帧要用的特征都更新完之后，再把滑出窗口的位姿从状态和 P 里删掉对应的行和列。测量已经写进保留下来的块里，删行就是取边缘分布。还没用到的观测如果留在被删的位姿上，那些信息就不会进入 P。</div></li>
+  </ol>
+  <p>三角化失败或 H_f 亏秩时，这条特征不参与更新。计算量随特征数线性增长，状态维数只随窗口长度增长。</p>
 </section>
 
 <section id="nav">
-  <h2>7. 接到激光惯性里程计</h2>
-  <p>IMU 的积分就是预测。名义姿态、速度、位置走机械编排；陀螺和加计的噪声、零偏随机游走进 Q。一帧激光持续几毫秒到几十毫秒，每个点用它自己的采样时刻，沿预测轨迹补偿到帧末，再算点到平面的距离。这个距离对位姿误差的导数就是 H 的一行。一个平面只约束法向那一维。走廊里横向和航向的行接近零，那些方向的方差不会被这次扫描压下去。</p>
-  <p>状态大约十几维（位姿、速度、两个零偏、重力），一帧点残差可以有上千维。S 是残差那么大的方阵。求逆引理把增益改成对状态维数求逆，代数上和原公式相同。FAST-LIO 在机载电脑上的结果是：超过 1200 个有效特征，全部迭代在 25 ms 内。</p>
+  <h2>11. 这些步骤在激光惯性里程计里怎么接</h2>
+  <p>FAST-LIO 是迭代的误差状态滤波，增益用信息形式，所以前面几节会在同一帧里依次出现。误差状态是姿态、位置、速度、陀螺零偏、加计零偏和重力，共 18 维。名义旋转走流形。</p>
+  <ol class="flow">
+    <li><div>预测用 ESKF。名义姿态、速度、位置按 IMU 积分；噪声和零偏随机游走进 Q_d；误差均值保持为 0。</div></li>
+    <li><div>一帧激光持续几毫秒到几十毫秒。每个点用它自己的采样时刻，沿预测轨迹补偿到帧末。</div></li>
+    <li><div>点到平面的距离是残差，这个距离对 18 维误差的导数是 H 的一行。一个平面只约束法向那一维。走廊里横向和航向的行接近 0，那些方向的方差不会被这次扫描压下去。</div></li>
+    <li><div>按迭代 EKF 解锚定在预测上的信息方程，得到 δ。状态维数是 18，残差可以有上千维，所以用<div class="formula">δ = ( (P⁻)⁻¹ + Hᵀ R⁻¹ H )⁻¹ Hᵀ R⁻¹ (r + H δ_old)</div>求逆的是 18×18，不是残差那么大的 S。论文在机载电脑上的结果是：超过 1200 个有效特征，全部迭代在 25 ms 内。</div></li>
+    <li><div>把 δ 注入名义状态。帧末状态变了，去畸变和点到平面要在新的线性化点上重算。这是下一次迭代，不是下一次预测。</div></li>
+    <li><div>迭代停止后，P 只更新一次，误差清零，并乘上重置雅可比。</div></li>
+  </ol>
   <p>两路测量的噪声对状态条件独立时，先更新雷达、再更新图像，和拼成一个大 H 一次更新等价。FAST-LIVO2 用这个顺序，避免把不同维度的残差绑在同一次线性化里。不可用的传感器不加那一项。话题还在发布，只说明驱动活着，不说明这一帧的残差能用。</p>
-  <p>滤波把旧测量收进一个协方差，只留下当前状态，所以它是里程计。回环要改历史，那是后端优化的工作。一次迭代更新就是一步高斯–牛顿；滑窗优化把多个位姿留在变量里反复线性化。</p>
+  <p>滤波把旧测量收进一个协方差，只留下当前状态，所以它是里程计。回环要改历史，那是后端优化的工作。一次迭代更新就是一步高斯–牛顿；滑窗优化把多个位姿留在变量里反复线性化。先验协方差如果过于自信，后端拉不开一段已经走歪的轨迹。</p>
   <div class="card">
-    <ol class="steps">
-      <li>只开预测。静止时位置方差应按 Q 缓慢变大，误差传播和解析的 F 一致。</li>
-      <li>加一个已知的位置测量。新息接近零均值，马氏距离 yᵀ S⁻¹ y 落在卡方门限内。</li>
-      <li>打开迭代。残差下降，协方差在迭代结束后算一次。</li>
-      <li>再加第二路传感器，用顺序更新对照一次联合更新。</li>
+    <ol class="flow">
+      <li><div>只开预测。静止时位置方差应按 Q 缓慢变大，误差传播和解析的 F 一致。</div></li>
+      <li><div>加一个已知的位置测量。新息接近零均值，马氏距离落在卡方门限内。</div></li>
+      <li><div>打开迭代。残差下降。协方差在迭代结束后算一次。</div></li>
+      <li><div>再加第二路传感器，用顺序更新对照一次联合更新。条件独立的仿真数据上，两者的后验一致。</div></li>
+      <li><div>最后才把门限、外参和零偏随机游走放进来。门限先于模型调参，会把模型错误当成野值删掉。</div></li>
     </ol>
   </div>
 </section>
 
 <footer>
-  <p>公式和文献的文字版在 <a href="https://github.com/kxhappy/-slam/blob/main/kalman/linear.md">linear.md</a>、<a href="https://github.com/kxhappy/-slam/blob/main/kalman/nonlinear.md">nonlinear.md</a>、<a href="https://github.com/kxhappy/-slam/blob/main/kalman/error-state.md">error-state.md</a>、<a href="https://github.com/kxhappy/-slam/blob/main/kalman/navigation.md">navigation.md</a>。系统笔记：<a href="https://github.com/kxhappy/-slam/blob/main/lidar-inertial/fast-lio.md">FAST-LIO</a>、<a href="https://github.com/kxhappy/-slam/blob/main/multi-sensor/fast-livo2.md">FAST-LIVO2</a>。Solà 的误差状态笔记：<a href="https://arxiv.org/abs/1711.02508">arXiv:1711.02508</a>。</p>
+  <p>文字版在 <a href="https://github.com/kxhappy/-slam/blob/main/kalman/linear.md">linear.md</a>、<a href="https://github.com/kxhappy/-slam/blob/main/kalman/nonlinear.md">nonlinear.md</a>、<a href="https://github.com/kxhappy/-slam/blob/main/kalman/error-state.md">error-state.md</a>、<a href="https://github.com/kxhappy/-slam/blob/main/kalman/navigation.md">navigation.md</a>。系统笔记：<a href="https://github.com/kxhappy/-slam/blob/main/lidar-inertial/fast-lio.md">FAST-LIO</a>、<a href="https://github.com/kxhappy/-slam/blob/main/multi-sensor/fast-livo2.md">FAST-LIVO2</a>。可运行的对照是 <a href="https://github.com/rlabbe/Kalman-and-Bayesian-Filters-in-Python">Kalman and Bayesian Filters in Python</a>，入门讲义是 <a href="https://www.cs.unc.edu/~welch/media/pdf/kalman_intro.pdf">Welch 与 Bishop</a>。</p>
 </footer>
 </main>
 <script>
 function gauss(x, m, v) {
   return Math.exp(-0.5 * (x - m) * (x - m) / v) / Math.sqrt(2 * Math.PI * v);
 }
-
+function fmt(n, d) {
+  if (!isFinite(n)) return "—";
+  return Number(n).toFixed(d == null ? 3 : d);
+}
 function setupCanvas(c) {
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
   const w = c.clientWidth || 320;
@@ -287,6 +545,12 @@ function setupCanvas(c) {
   const g = c.getContext("2d");
   g.setTransform(dpr, 0, 0, dpr, 0, 0);
   return {g, w, h};
+}
+function wrapPi(a) {
+  let y = a;
+  while (y > Math.PI) y -= 2 * Math.PI;
+  while (y < -Math.PI) y += 2 * Math.PI;
+  return y;
 }
 
 function drawMerge() {
@@ -335,9 +599,6 @@ function drawMerge() {
   g.fillText("预测", 22, 18);
   g.fillText("测量", 70, 18);
   g.fillText("后验", 118, 18);
-  g.strokeStyle = "#9a4516"; g.beginPath(); g.moveTo(54, 14); g.lineTo(66, 14); g.stroke();
-  g.strokeStyle = "#0f5f66"; g.beginPath(); g.moveTo(102, 14); g.lineTo(114, 14); g.stroke();
-  g.strokeStyle = "#215c32"; g.beginPath(); g.moveTo(150, 14); g.lineTo(162, 14); g.stroke();
   document.getElementById("mergeOut").innerHTML =
     `<div><span class="swatch predict"></span>预测<b>${m1.toFixed(2)} ± ${Math.sqrt(v1).toFixed(2)}</b></div>` +
     `<div><span class="swatch measure"></span>测量<b>${m2.toFixed(2)} ± ${Math.sqrt(v2).toFixed(2)}</b></div>` +
@@ -361,13 +622,12 @@ function oneStep() {
   const Q = +document.getElementById("q").value;
   const R = +document.getElementById("r").value;
   trueX += 0.35;
-  est = est;
   Pest = Pest + Q;
   const z = trueX + randn() * Math.sqrt(R);
   const K = Pest / (Pest + R);
   const innov = z - est;
   est = est + K * innov;
-  Pest = (1 - K) * Pest;
+  Pest = (1 - K) * (1 - K) * Pest + K * K * R;
   hist.push({trueX, z, est, Pest});
   if (hist.length > 48) hist.shift();
   drawTrack();
@@ -450,9 +710,8 @@ function drawEkf() {
   g.fillStyle = "#215c32";
   g.beginPath(); g.arc(X(0.5), Y(0.125), 4, 0, Math.PI * 2); g.fill();
   g.fillStyle = "#5c564c"; g.font = "13px sans-serif";
-  g.fillText("线性化点 x=1.6", X(x0) - 110, Y(h0) - 10);
-  g.fillText("测量对应的 x=0.5", X(0.5) + 8, Y(0.125) - 8);
-  g.fillText("z = 0.125", X(0.05), Y(0.125) - 8);
+  g.fillText("线性化点 x = 1.6", X(x0) - 120, Y(h0) - 10);
+  g.fillText("测量对应的 x = 0.5", X(0.5) + 8, Y(0.125) - 8);
 }
 
 const ITER = {pred: 1.6, P0: 1, z: 0.125, R: 0.05, good: [], bad: []};
@@ -519,6 +778,186 @@ function renderIter() {
   g.fillText("橙点：每轮把 P 乘小", 12, 36);
 }
 
+const lin = {x: 0, P: 1};
+const kfLines = [];
+function kfRefreshLabels() {
+  document.getElementById("kfQv").textContent = (+document.getElementById("kfQ").value).toFixed(2);
+  document.getElementById("kfRv").textContent = (+document.getElementById("kfR").value).toFixed(2);
+  document.getElementById("kfZv").textContent = (+document.getElementById("kfZ").value).toFixed(2);
+}
+function kfPaint() {
+  document.getElementById("kfLog").innerHTML = kfLines.map(s => `<div>${s}</div>`).join("");
+}
+function kfPush(s) {
+  kfLines.push(s);
+  if (kfLines.length > 40) kfLines.shift();
+  kfPaint();
+}
+function kfPredict() {
+  const Q = +document.getElementById("kfQ").value;
+  const xp = lin.x;
+  const Pp = lin.P + Q;
+  kfPush(`预测：x⁻ = ${fmt(xp)}，P⁻ = ${fmt(lin.P)} + ${fmt(Q)} = ${fmt(Pp)}`);
+  lin.x = xp;
+  lin.P = Pp;
+}
+function kfUpdate() {
+  const R = +document.getElementById("kfR").value;
+  const z = +document.getElementById("kfZ").value;
+  const xp = lin.x, Pp = lin.P;
+  const y = z - xp;
+  const S = Pp + R;
+  const K = Pp / S;
+  const xu = xp + K * y;
+  const simple = (1 - K) * Pp;
+  const joseph = (1 - K) * (1 - K) * Pp + K * K * R;
+  kfPush(`更新：y = ${fmt(y)}，S = ${fmt(S)}，K = ${fmt(K)}，x = ${fmt(xu)}，P = ${fmt(joseph)}（短式 ${fmt(simple)}）`);
+  lin.x = xu;
+  lin.P = joseph;
+}
+function kfReset() {
+  lin.x = 0; lin.P = 1;
+  kfLines.length = 0;
+  kfPush("重置：x = 0，P = 1");
+}
+function kfDemo() {
+  document.getElementById("kfQ").value = 0;
+  document.getElementById("kfR").value = 1;
+  document.getElementById("kfZ").value = 1;
+  kfRefreshLabels();
+  lin.x = 0; lin.P = 1;
+  kfLines.length = 0;
+  kfPush("教科书：x = 0，P = 1，Q = 0，两次测量都是 z = 1，R = 1");
+  kfPredict(); kfUpdate(); kfPredict(); kfUpdate();
+}
+
+function ukfCompute() {
+  const mu = +document.getElementById("ukfM").value;
+  const P = +document.getElementById("ukfP").value;
+  const z = +document.getElementById("ukfZ").value;
+  const R = +document.getElementById("ukfR").value;
+  const kappa = +document.getElementById("ukfK").value;
+  document.getElementById("ukfMv").textContent = mu.toFixed(2);
+  document.getElementById("ukfPv").textContent = P.toFixed(2);
+  document.getElementById("ukfZv").textContent = z.toFixed(3);
+  document.getElementById("ukfRv").textContent = R.toFixed(2);
+  document.getElementById("ukfKv").textContent = kappa.toFixed(1);
+  const n = 1;
+  const c = n + kappa;
+  const s = Math.sqrt(c * P);
+  const pts = [mu, mu + s, mu - s];
+  const W = [kappa / c, 1 / (2 * c), 1 / (2 * c)];
+  const hs = pts.map(p => p ** 3);
+  const zhat = W.reduce((a, w, i) => a + w * hs[i], 0);
+  let S = R, Pxz = 0;
+  for (let i = 0; i < 3; i++) {
+    S += W[i] * (hs[i] - zhat) ** 2;
+    Pxz += W[i] * (pts[i] - mu) * (hs[i] - zhat);
+  }
+  const K = Pxz / S;
+  const xPost = mu + K * (z - zhat);
+  const PPost = P - K * S * K;
+  const hE = mu ** 3;
+  const He = 3 * mu * mu;
+  const yE = z - hE;
+  const Se = He * He * P + R;
+  const Ke = P * He / Se;
+  const xE = mu + Ke * yE;
+  const PE = (1 - Ke * He) ** 2 * P + Ke * Ke * R;
+  const lines = [
+    `c = n + κ = ${fmt(c, 2)}，点距 √(cP) = ${fmt(s)}`,
+    `sigma 点：${pts.map(p => fmt(p)).join("，")}`,
+    `权重：${W.map(w => fmt(w)).join("，")}`,
+    `h(χ)：${hs.map(v => fmt(v)).join("，")}`,
+    `预测测量 ẑ = ${fmt(zhat)}，S = ${fmt(S)}，P_xz = ${fmt(Pxz)}`,
+    `K = ${fmt(K)}，后验均值 ${fmt(xPost)}，后验方差 ${fmt(PPost)}`,
+    `同一输入的 EKF：预测测量 ${fmt(hE)}，H = ${fmt(He)}，K = ${fmt(Ke)}，后验 ${fmt(xE)}，方差 ${fmt(PE)}`
+  ];
+  document.getElementById("ukfOut").innerHTML = lines.map(s => `<div>${s}</div>`).join("");
+  const canvas = document.getElementById("ukfCanvas");
+  const {g, w, h} = setupCanvas(canvas);
+  g.clearRect(0, 0, w, h);
+  const xmin = Math.min(...pts, mu) - 0.4;
+  const xmax = Math.max(...pts, mu) + 0.4;
+  const X = x => 28 + (x - xmin) / (xmax - xmin) * (w - 56);
+  const y0 = h * 0.55;
+  g.strokeStyle = "#ddd4c6";
+  g.beginPath(); g.moveTo(20, y0); g.lineTo(w - 20, y0); g.stroke();
+  const colors = ["#9a4516", "#0f5f66", "#0f5f66"];
+  pts.forEach((p, i) => {
+    g.fillStyle = colors[i];
+    g.beginPath(); g.arc(X(p), y0, i === 0 ? 6 : 4.5, 0, Math.PI * 2); g.fill();
+  });
+  g.fillStyle = "#215c32";
+  g.beginPath(); g.arc(X(xPost), y0, 4, 0, Math.PI * 2); g.fill();
+}
+
+function eskState() {
+  const th = +document.getElementById("eskTh").value;
+  const P = +document.getElementById("eskP").value;
+  const z = +document.getElementById("eskZ").value;
+  const R = +document.getElementById("eskR").value;
+  document.getElementById("eskThv").textContent = th.toFixed(3);
+  document.getElementById("eskPv").textContent = P.toFixed(3);
+  document.getElementById("eskZv").textContent = z.toFixed(3);
+  document.getElementById("eskRv").textContent = R.toFixed(3);
+  const y = wrapPi(z - th);
+  const S = P + R;
+  const K = P / S;
+  const delta = K * y;
+  const thNew = wrapPi(th + delta);
+  const Pnew = (1 - K) * (1 - K) * P + K * K * R;
+  return {th, P, z, R, y, S, K, delta, thNew, Pnew};
+}
+function drawEsk() {
+  const s = eskState();
+  const c = document.getElementById("eskCanvas");
+  const {g, w, h} = setupCanvas(c);
+  g.clearRect(0, 0, w, h);
+  const cx = w / 2, cy = h * 0.55, rad = Math.min(78, h * 0.36);
+  g.strokeStyle = "#1c1915"; g.lineWidth = 1.4;
+  g.beginPath(); g.arc(cx, cy, rad, 0, Math.PI * 2); g.stroke();
+  function arm(ang, color) {
+    g.strokeStyle = color; g.fillStyle = color;
+    g.beginPath();
+    g.moveTo(cx, cy);
+    g.lineTo(cx + rad * Math.cos(ang), cy - rad * Math.sin(ang));
+    g.stroke();
+    g.beginPath();
+    g.arc(cx + rad * Math.cos(ang), cy - rad * Math.sin(ang), 4, 0, Math.PI * 2);
+    g.fill();
+  }
+  arm(s.th, "#9a4516");
+  arm(s.z, "#0f5f66");
+  arm(s.thNew, "#215c32");
+  const lines = [
+    `残差 y = wrap(z − θ) = ${fmt(s.y)}`,
+    `S = P + R = ${fmt(s.S)}，K = ${fmt(s.K)}，δ = K y = ${fmt(s.delta)}`,
+    `按下注入后：θ 收到 ${fmt(s.thNew)}，δ 清成 0，P 收到 ${fmt(s.Pnew)}`,
+    "这一维是圆上的标量误差，重置雅可比是 1"
+  ];
+  document.getElementById("eskOut").innerHTML = lines.map(t => `<div>${t}</div>`).join("");
+}
+function eskInject() {
+  const s = eskState();
+  document.getElementById("eskTh").value = s.thNew.toFixed(3);
+  document.getElementById("eskP").value = Math.min(1.5, Math.max(0.02, s.Pnew)).toFixed(3);
+  drawEsk();
+}
+
+function drawReset() {
+  const a = +document.getElementById("dth").value;
+  document.getElementById("dthv").textContent = a.toFixed(2);
+  const b = 0.5 * a;
+  const d22 = 1 + b * b;
+  document.getElementById("resetOut").innerHTML = [
+    `δθ = (${fmt(a)}, 0, 0)`,
+    `J = [[1, 0, 0], [0, 1, ${fmt(b)}], [0, ${fmt(-b)}, 1]]`,
+    `P 重置后的对角：1，${fmt(d22, 4)}，${fmt(d22, 4)}`,
+    "非对角的 2、3 元在这个 δθ 下仍是 0。注入之后把 δθ 清成 0。"
+  ].map(t => `<div>${t}</div>`).join("");
+}
+
 ["m1","v1","m2","v2"].forEach(id => document.getElementById(id).addEventListener("input", drawMerge));
 document.getElementById("stepBtn").addEventListener("click", oneStep);
 document.getElementById("resetBtn").addEventListener("click", resetTrack);
@@ -531,8 +970,20 @@ document.getElementById("playBtn").addEventListener("click", () => {
 ["q","r"].forEach(id => document.getElementById(id).addEventListener("input", drawTrack));
 document.getElementById("iterBtn").addEventListener("click", iterOnce);
 document.getElementById("iterReset").addEventListener("click", iterReset);
-window.addEventListener("resize", () => { drawMerge(); drawTrack(); drawEkf(); renderIter(); });
+["kfQ","kfR","kfZ"].forEach(id => document.getElementById(id).addEventListener("input", kfRefreshLabels));
+document.getElementById("kfPred").addEventListener("click", kfPredict);
+document.getElementById("kfUpd").addEventListener("click", kfUpdate);
+document.getElementById("kfDemo").addEventListener("click", kfDemo);
+document.getElementById("kfReset").addEventListener("click", kfReset);
+["ukfM","ukfP","ukfZ","ukfR","ukfK"].forEach(id => document.getElementById(id).addEventListener("input", ukfCompute));
+["eskTh","eskP","eskZ","eskR"].forEach(id => document.getElementById(id).addEventListener("input", drawEsk));
+document.getElementById("eskInject").addEventListener("click", eskInject);
+document.getElementById("dth").addEventListener("input", drawReset);
+window.addEventListener("resize", () => {
+  drawMerge(); drawTrack(); drawEkf(); renderIter(); ukfCompute(); drawEsk(); drawReset();
+});
 drawMerge(); resetTrack(); drawEkf(); iterReset();
+kfRefreshLabels(); kfDemo(); ukfCompute(); drawEsk(); drawReset();
 </script>
 </body>
 </html>

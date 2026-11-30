@@ -4,7 +4,7 @@
 
 https://htmlpreview.github.io/?https://github.com/kxhappy/-slam/blob/main/kalman/site/index.html
 
-页面里可以拖动两个高斯、走一步预测更新，并对比「先验钉在预测」和「每轮把协方差乘小」。公式用统一符号，后面的变体都回到同一套预测和更新。
+页面按可以照着写的顺序展开这一族：线性 KF、信息形式、EKF、迭代 EKF、UKF、ESKF、不变 EKF、MSCKF，以及它们在 FAST-LIO 里的衔接。标量例子可以逐步预测和更新，UKF 与 EKF 用同一组数字对照，航向例子演示注入后把误差清零。
 
 | 顺序 | 文件 | 读完能做什么 |
 |---|---|---|
