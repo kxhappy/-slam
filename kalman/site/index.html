@@ -75,11 +75,18 @@
   }
   .sublinks a { margin-right: 12px; }
   pre.algo {
-    font-family: "Iowan Old Style", Palatino, "Songti SC", serif;
-    font-size: 16px; line-height: 1.55; white-space: pre;
-    background: var(--card); border: 1px solid var(--line); border-radius: 10px;
-    padding: 12px 14px; overflow-x: auto; margin: 12px 0;
+    font-family: "STIX Two Math", "Cambria Math", "Liberation Serif", Palatino, "Times New Roman", "Songti SC", serif;
+    font-size: 1.08rem; line-height: 1.85;
+    background: var(--card); border: 1px solid var(--line); border-radius: 12px;
+    padding: 14px 16px 16px; overflow-x: auto; margin: 14px 0;
+    text-align: left;
   }
+  pre.algo .aline { display: block; white-space: pre; padding: 0.08em 0; }
+  pre.algo .var, pre.algo sub, pre.algo sup { font-style: italic; }
+  pre.algo .fn, pre.algo .num, pre.algo .par, pre.algo .op, pre.algo .han { font-style: normal; }
+  pre.algo .op { padding: 0 0.22em; }
+  pre.algo sup, pre.algo sub { font-size: 0.68em; line-height: 1; }
+  pre.algo .han { font-family: "Iowan Old Style", Palatino, "Songti SC", "Noto Serif SC", serif; }
   p { margin: 10px 0; }
   .card {
     background: var(--card); border: 1px solid var(--line);
@@ -118,13 +125,49 @@
   table.prose td:first-child, table.prose th:first-child { white-space: nowrap; }
   .warn { border-left: 3px solid var(--warn); padding: 4px 0 4px 14px; }
   .formula {
-    display: flex; flex-wrap: nowrap; align-items: center; gap: 0.35em 0.55em;
-    white-space: nowrap; background: var(--card); border: 1px solid var(--line);
-    border-radius: 10px; padding: 12px 14px; margin: 12px 0; overflow-x: auto;
+    display: block;
+    overflow-x: auto;
+    text-align: center;
+    font-family: "STIX Two Math", "Cambria Math", "Latin Modern Math", "Liberation Serif", Palatino, "Times New Roman", serif;
+    font-size: 1.32rem;
+    line-height: 2.15;
+    padding: 0.15em 0.2em 0.2em;
+    margin: 0.35em 0 0.7em;
+    color: var(--ink);
   }
-  .frac { display: inline-flex; flex-direction: column; align-items: center; line-height: 1.15; margin: 0 0.12em; }
-  .frac b { font-weight: 500; border-bottom: 1px solid var(--ink); padding: 0 0.28em 1px; }
-  .frac i { font-style: normal; padding: 1px 0.28em 0; }
+  .formula .var { font-style: italic; }
+  .formula .fn { font-style: normal; }
+  .formula .num, .formula .par, .formula .han { font-style: normal; }
+  .formula .op { font-style: normal; padding: 0 0.28em; }
+  .formula .punc { font-style: normal; }
+  .formula .sym { font-style: italic; }
+  .formula sup, .formula sub {
+    font-size: 0.62em;
+    line-height: 1;
+    font-style: italic;
+  }
+  .formula .scripts, pre.algo .scripts {
+    display: inline-block;
+    vertical-align: 0.15em;
+    margin-left: 0.02em;
+    line-height: 0.85;
+    text-align: left;
+  }
+  .formula .scripts sup, .formula .scripts sub,
+  pre.algo .scripts sup, pre.algo .scripts sub {
+    display: block;
+    position: static;
+    vertical-align: baseline;
+  }
+  .formula .scripts .op, pre.algo .scripts .op { padding: 0 0.06em; }
+  .frac {
+    display: inline-flex; flex-direction: column; align-items: center;
+    vertical-align: middle; margin: 0 0.28em; line-height: 1.05; font-style: normal;
+  }
+  .frac b, .frac i {
+    font-style: normal; font-weight: 400; padding: 0.08em 0.4em;
+  }
+  .frac b { border-bottom: 1.15px solid currentColor; }
   ol.flow { list-style: none; margin: 12px 0; padding: 0; counter-reset: step; }
   ol.flow > li {
     counter-increment: step;
@@ -824,6 +867,104 @@ K ← P⁻ Hᵀ (H P⁻ Hᵀ + R)⁻¹
 </footer>
 </main>
 <script>
+const MATH_SUP = {'⁰':'0','¹':'1','²':'2','³':'3','⁴':'4','⁵':'5','⁶':'6','⁷':'7','⁸':'8','⁹':'9','⁻':'−','⁺':'+','ᵀ':'⊤','ˢ':'s'};
+const MATH_SUB = {'₀':'0','₁':'1','₂':'2','₃':'3','₄':'4','₅':'5','₆':'6','₇':'7','₈':'8','₉':'9','ₖ':'k','ⱼ':'j','ₓ':'x','ₐ':'a','ᵢ':'i','ₙ':'n','₊':'+','₋':'−'};
+const MATH_FN = new Set(['N','Exp','exp','chol','det','diag','block_diag','log','sin','cos','max','min']);
+function mathEsc(s) {
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+function isMathLetter(c) {
+  const cp = c.codePointAt(0);
+  return /[A-Za-z]/.test(c) || (cp >= 0x370 && cp <= 0x3FF) || (cp >= 0x1E00 && cp <= 0x1EFF);
+}
+function isCombining(c) { return /\p{M}/u.test(c); }
+function isHan(c) { return /\p{Script=Han}/u.test(c); }
+function mathScripts(base, sup, sub) {
+  if (sup && sub) {
+    return `${base}<span class="scripts"><sup>${toMathHTML(sup)}</sup><sub>${toMathHTML(sub)}</sub></span>`;
+  }
+  if (sup) return `${base}<sup>${toMathHTML(sup)}</sup>`;
+  if (sub) return `${base}<sub>${toMathHTML(sub)}</sub>`;
+  return base;
+}
+function toMathHTML(s) {
+  let i = 0, out = '';
+  const isSup = c => Object.prototype.hasOwnProperty.call(MATH_SUP, c);
+  const isSub = c => Object.prototype.hasOwnProperty.call(MATH_SUB, c);
+  while (i < s.length) {
+    const c = s[i];
+    if (c === ' ' || c === '\t') { out += c; i++; continue; }
+    if (isHan(c)) {
+      let w = '';
+      while (i < s.length && (isHan(s[i]) || '，：；、'.includes(s[i]))) { w += s[i]; i++; }
+      out += `<span class="han">${mathEsc(w)}</span>`;
+      continue;
+    }
+    if (isMathLetter(c)) {
+      if (/[A-Za-z]/.test(c)) {
+        let w = '', j = i;
+        while (j < s.length && /[A-Za-z_]/.test(s[j])) { w += s[j]; j++; }
+        if (MATH_FN.has(w)) {
+          i = j;
+          out += `<span class="fn">${mathEsc(w)}</span>`;
+          continue;
+        }
+      }
+      let w = c;
+      i++;
+      while (i < s.length && isCombining(s[i])) { w += s[i]; i++; }
+      let sup = '', sub = '';
+      while (i < s.length && (isSup(s[i]) || isSub(s[i]))) {
+        if (isSup(s[i])) while (i < s.length && isSup(s[i])) { sup += MATH_SUP[s[i]]; i++; }
+        else while (i < s.length && isSub(s[i])) { sub += MATH_SUB[s[i]]; i++; }
+      }
+      out += mathScripts(`<span class="var">${mathEsc(w)}</span>`, sup, sub);
+      continue;
+    }
+    if (/[0-9]/.test(c)) {
+      let w = c; i++;
+      while (i < s.length && /[0-9.]/.test(s[i])) { w += s[i]; i++; }
+      let sup = '', sub = '';
+      while (i < s.length && (isSup(s[i]) || isSub(s[i]))) {
+        if (isSup(s[i])) while (i < s.length && isSup(s[i])) { sup += MATH_SUP[s[i]]; i++; }
+        else while (i < s.length && isSub(s[i])) { sub += MATH_SUB[s[i]]; i++; }
+      }
+      out += mathScripts(`<span class="num">${mathEsc(w)}</span>`, sup, sub);
+      continue;
+    }
+    i++;
+    if ('=≈←−+×'.includes(c)) out += `<span class="op">${mathEsc(c)}</span>`;
+    else if (c === ',') out += `<span class="punc">,</span>`;
+    else if ('()[]{}|'.includes(c)) out += `<span class="par">${mathEsc(c)}</span>`;
+    else out += `<span class="sym">${mathEsc(c)}</span>`;
+  }
+  return out;
+}
+function typesetMath() {
+  try {
+  document.querySelectorAll('.formula').forEach(el => {
+    const nodes = [];
+    const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    while (walker.nextNode()) nodes.push(walker.currentNode);
+    nodes.forEach(node => {
+      const cleaned = node.nodeValue.replace(/\s+/g, ' ');
+      if (!cleaned.trim()) {
+        if (cleaned) node.nodeValue = ' ';
+        else node.parentNode.removeChild(node);
+        return;
+      }
+      const tpl = document.createElement('template');
+      tpl.innerHTML = toMathHTML(cleaned);
+      node.parentNode.replaceChild(tpl.content, node);
+    });
+  });
+  document.querySelectorAll('pre.algo').forEach(el => {
+    const lines = el.textContent.replace(/\n$/, '').split('\n');
+    el.innerHTML = lines.map(line => `<span class="aline">${toMathHTML(line)}</span>`).join('');
+  });
+  } catch (err) { console.error(err); }
+}
+typesetMath();
 function gauss(x, m, v) {
   return Math.exp(-0.5 * (x - m) * (x - m) / v) / Math.sqrt(2 * Math.PI * v);
 }
