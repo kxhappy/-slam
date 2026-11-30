@@ -4,7 +4,7 @@
 
 https://htmlpreview.github.io/?https://github.com/kxhappy/-slam/blob/main/kalman/site/index.html
 
-页面按可以照着写的顺序展开这一族：线性 KF、信息形式、EKF、迭代 EKF、UKF、ESKF、不变 EKF、MSCKF，以及它们在 FAST-LIO 里的衔接。标量例子可以逐步预测和更新，UKF 与 EKF 用同一组数字对照，航向例子演示注入后把误差清零。
+页面按十章展开：一次更新、线性 KF、信息形式、EKF、迭代 EKF、UKF、ESKF、不变 EKF、MSCKF，以及它们在 FAST-LIO 里的衔接。每章有小节。算法写到维数和逐步算术，标量例子可以自己走预测和更新。
 
 | 顺序 | 文件 | 读完能做什么 |
 |---|---|---|
