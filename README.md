@@ -10,6 +10,7 @@
 | [nerf](nerf/) | NeRF 的抗锯齿、加速、大场景、动态、表面、语言和 SLAM |
 | [semantic](semantic/) | 封闭类别、连续表示和开放词汇 |
 | [end-to-end](end-to-end/) | 可微光束法平差和前馈点图 |
+| [large-models](large-models/) | 大模型算法：注意力、对齐、推理、视觉、生成，以及接到 SLAM 的方式 |
 | [2026-slam-survey.md](2026-slam-survey.md) | 已下载论文的横向对比 |
 | [links.md](links.md) | 学习站和项目页 |
 | [catalog.md](papers/catalog.md) | 本地 PDF 文件名和 arXiv 的对照，PDF 不入库 |

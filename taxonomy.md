@@ -8,4 +8,5 @@
 - [nerf](nerf/)：NeRF 与神经隐式，含 [论文分类](nerf/papers.md) 和 [SLAM](nerf/slam.md)
 - [semantic](semantic/)：语义 SLAM
 - [end-to-end](end-to-end/)：端到端和前馈几何
+- [large-models](large-models/)：大模型算法，含 [语言](large-models/language.md)、[视觉与生成](large-models/vision.md)、[接到 SLAM](large-models/slam.md) 和 [论文表](large-models/papers.md)
 - [2026-slam-survey.md](2026-slam-survey.md)：横向对比
