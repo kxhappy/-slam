@@ -30,7 +30,14 @@ BibTeX：[references.bib](references.bib)。
 
 ## 2026 年 SLAM 调研
 
-更宽的系统对比在 [2026-slam-survey.md](2026-slam-survey.md)，覆盖激光惯性、多传感器、视觉基础模型、高斯溅射、神经隐式和事件相机。对应的 arXiv 编号目录在 [papers/catalog.md](papers/catalog.md)。本地 PDF 仍在 `slam-papers/workroom1/papers/`，不上传。
+按任务分类的索引在 [taxonomy.md](taxonomy.md)。横向对比在 [2026-slam-survey.md](2026-slam-survey.md)。四条单独展开的研究线：
+
+- [3D 高斯 SLAM](surveys/3dgs-slam.md)
+- [NeRF 与神经隐式 SLAM](surveys/nerf-slam.md)
+- [语义 SLAM](surveys/semantic-slam.md)
+- [端到端 SLAM](surveys/end-to-end-slam.md)
+
+本地 PDF 的文件名对照仍在 [papers/catalog.md](papers/catalog.md)。PDF 不上传。
 
 ## 不在这两条线里
 

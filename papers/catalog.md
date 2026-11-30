@@ -31,4 +31,4 @@ Point-LIO 发表在 Wiley，出版商页面返回 403，本地也没有 PDF。�
 | `2411.10546-Oxford-Spires.pdf` | Oxford Spires | https://arxiv.org/abs/2411.10546 |
 | — | Point-LIO | https://doi.org/10.1002/aisy.202200459 |
 
-系统对比、数字和适用场合写在 [2026 年 SLAM 技术详解](../2026-slam-survey.md)。
+按任务分类见 [分类索引](../taxonomy.md)。系统对比见 [2026 年 SLAM 技术详解](../2026-slam-survey.md)。
